@@ -9,7 +9,34 @@ connectors, MCP servers, settings and machines, wherever the server API allows r
 
 ## Status
 
-Planning. The full feature map is in [docs/map/00-INDEX.md](docs/map/00-INDEX.md).
+Early development: app shell with tab navigation (Sessions, Inbox, Automations, More) and the shared
+protocol package. The full feature map is in [docs/map/00-INDEX.md](docs/map/00-INDEX.md).
+
+## Getting started
+
+Requirements: Node 22+, npm, and Xcode (iOS simulator) or Android Studio (emulator), or Expo Go on a device.
+
+```sh
+npm install
+npm start          # Metro; press i for iOS, a for Android
+npm run ios        # open in the iOS simulator
+npm run android    # open in the Android emulator
+```
+
+Checks:
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run check      # all of the above
+```
+
+## Layout
+
+- `src/app/`: screens (expo-router, file-based routes)
+- `src/components/`, `src/hooks/`, `src/constants/`: shared UI code
+- `packages/protocol/`: server protocol helpers (URLs, types, frames), tested without React Native
 
 ## Docs
 
