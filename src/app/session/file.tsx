@@ -25,7 +25,7 @@ import { fonts, radius, space } from '@/theme/tokens';
  * '*', every request reaches the handler, which allows only the file itself.
  */
 const HTML_CSP =
-  "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:\">";
+  "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'\">";
 
 const MAX_TABLE_ROWS = 500;
 

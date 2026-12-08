@@ -116,12 +116,14 @@ export function useSession({
     }
   }, []);
 
+  /** Sends a message; a pinned skill alone (no text) is sendable, as on the desktop. */
   const send = useCallback(
-    (text: string) => {
+    (text: string, skill?: string) => {
       const t = text.trim();
-      if (!t) return false;
-      dispatch({ type: 'local_user', text: t });
-      return sendFrame(userMessage(t));
+      if (!t && !skill) return false;
+      // Show what the person would see on the desktop: "/skill text".
+      dispatch({ type: 'local_user', text: skill ? `/${skill}${t ? ` ${t}` : ''}` : t });
+      return sendFrame(userMessage(t, { skill }));
     },
     [sendFrame],
   );

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { Markdown } from '@/components/markdown';
-import { AppText, Banner, Button } from '@/components/ui';
+import { AppText, Banner, Button, Chip } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
 import { finalizeRun } from '@/features/automations/api';
@@ -21,6 +21,8 @@ import {
   takePendingPrompt,
   takeRunToFinalize,
 } from '@/features/session/created-sessions';
+import { SkillPicker } from '@/features/session/skill-picker';
+import { getSessionSkills, slashQuery, type SessionSkill } from '@/features/session/skills';
 import { useSession } from '@/features/session/use-session';
 import { useAppTheme } from '@/theme/theme-provider';
 import { hitTarget, radius, space } from '@/theme/tokens';
@@ -86,6 +88,22 @@ export default function SessionScreen() {
     if (run && client) finalizeRun(client, run.taskId, run.runId).catch(() => {});
   }, [state.running, params.id, client]);
   const [draft, setDraft] = useState('');
+  const [pinnedSkill, setPinnedSkill] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [skills, setSkills] = useState<SessionSkill[]>([]);
+  const [skillsLoading, setSkillsLoading] = useState(false);
+
+  const openPicker = (query = '') => {
+    setPickerQuery(query);
+    setPickerOpen(true);
+    if (!client) return;
+    setSkillsLoading(true);
+    getSessionSkills(client, params.id, state.facts.workspace)
+      .then(setSkills)
+      .catch(() => setSkills([]))
+      .finally(() => setSkillsLoading(false));
+  };
   const listRef = useRef<FlatList<Row>>(null);
 
   const rows = useMemo<Row[]>(() => {
@@ -132,7 +150,17 @@ export default function SessionScreen() {
           : null;
 
   const submit = () => {
-    if (send(draft)) setDraft('');
+    if (send(draft, pinnedSkill ?? undefined)) {
+      setDraft('');
+      setPinnedSkill(null);
+    }
+  };
+
+  // Typing "/" at the start opens the skills picker, like the desktop's "/" menu.
+  const onDraftChange = (text: string) => {
+    setDraft(text);
+    const q = slashQuery(text);
+    if (q !== null && !pickerOpen) openPicker(q);
   };
 
   return (
@@ -235,10 +263,25 @@ export default function SessionScreen() {
             {[state.facts.agent, state.facts.model, state.facts.mode].filter(Boolean).join(' · ')}
           </AppText>
         ) : null}
+        {pinnedSkill ? (
+          <View style={styles.chipRow}>
+            <Chip label={`/${pinnedSkill}  ✕`} selected onPress={() => setPinnedSkill(null)} />
+          </View>
+        ) : null}
         <View style={styles.composerRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Use a skill"
+            hitSlop={6}
+            onPress={() => openPicker()}
+            style={[styles.skillButton, { backgroundColor: colors.paper }]}>
+            <AppText tone="accent" variant="heading">
+              /
+            </AppText>
+          </Pressable>
           <TextInput
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={onDraftChange}
             placeholder={state.running ? 'Wait for the reply to finish…' : 'Message'}
             placeholderTextColor={colors.placeholder}
             accessibilityLabel="Message"
@@ -255,10 +298,28 @@ export default function SessionScreen() {
               accessibilityHint="Stops the current reply"
             />
           ) : (
-            <Button title="Send" onPress={submit} disabled={!draft.trim() || !live} />
+            <Button
+              title="Send"
+              onPress={submit}
+              disabled={(!draft.trim() && !pinnedSkill) || !live}
+            />
           )}
         </View>
       </View>
+      <SkillPicker
+        key={pickerOpen ? `open-${pickerQuery}` : 'closed'}
+        visible={pickerOpen}
+        skills={skills}
+        loading={skillsLoading}
+        initialQuery={pickerQuery}
+        onClose={() => setPickerOpen(false)}
+        onPick={(skill) => {
+          setPinnedSkill(skill.name);
+          // A "/query" typed to open the picker is replaced by the pinned skill.
+          if (slashQuery(draft) !== null) setDraft('');
+          setPickerOpen(false);
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -275,6 +336,14 @@ const styles = StyleSheet.create({
     paddingTop: space.sm,
     paddingBottom: space.lg,
     gap: space.xs,
+  },
+  chipRow: { flexDirection: 'row' },
+  skillButton: {
+    width: hitTarget,
+    height: hitTarget,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   input: {
