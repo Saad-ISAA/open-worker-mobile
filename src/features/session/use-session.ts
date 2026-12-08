@@ -27,6 +27,8 @@ import { AppState } from 'react-native';
 
 import { nativeSocketFactory } from '@/features/servers/native-socket';
 
+import { visibleText } from './humanize';
+
 export interface UseSessionOptions {
   client: OpenWorkerClient | null;
   sessionId: string;
@@ -234,7 +236,8 @@ const INBOX_KIND: Partial<Record<Item['kind'], InboxItemKind>> = {
   itemsreq: 'plan',
 };
 
+/** A readable error for the screen. Server text is escaped like any other server text. */
 export function describeError(e: unknown): string {
-  if (e instanceof ApiError) return e.serverMessage ?? e.message;
-  return e instanceof Error ? e.message : 'Something went wrong.';
+  if (e instanceof ApiError) return visibleText(e.serverMessage ?? e.message);
+  return e instanceof Error ? visibleText(e.message) : 'Something went wrong.';
 }

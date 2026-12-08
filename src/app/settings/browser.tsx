@@ -112,7 +112,7 @@ export default function BrowserScreen() {
               <AppText variant="heading" numberOfLines={2} style={styles.flex}>
                 {visibleText(data.title || 'Untitled page')}
               </AppText>
-              <Badge label={data.status || 'open'} tone="ok" />
+              <Badge label={visibleText(data.status || 'open')} tone="ok" />
             </View>
             <AppText variant="mono" tone="muted" numberOfLines={2} selectable>
               {visibleText(data.url)}
@@ -135,7 +135,7 @@ export default function BrowserScreen() {
                 source={{ uri: image }}
                 style={styles.image}
                 contentFit="contain"
-                accessibilityLabel={`Screenshot of ${data.title || 'the page'}`}
+                accessibilityLabel={`Screenshot of ${visibleText(data.title || 'the page')}`}
               />
             </View>
           ) : (
