@@ -43,7 +43,8 @@ export function PlanCardBody({
   // The flag, not the step list, decides the buttons: a plan proposed under auto-approve
   // never offers a mode change, even if its steps are missing.
   const restricted = !!item.autoApprove;
-  const steps = item.steps;
+  // The steps and their scoped-grant note belong to auto-approve plans only.
+  const steps = restricted ? item.steps : undefined;
 
   const approveAndRun = () =>
     Alert.alert(

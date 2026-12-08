@@ -74,6 +74,18 @@ describe('PlanCardBody', () => {
     expect(screen.getByText('Approve')).toBeTruthy();
   });
 
+  it('never shows the scoped-grant note on a plan that can switch modes', async () => {
+    await render(
+      <PlanCardBody
+        item={plan({ steps: [{ kind: 'run', target: 'npm test', risky: false }] })}
+        actionable
+        onRespond={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText(/these exact steps/)).toBeNull();
+    expect(screen.getByText('Approve & run')).toBeTruthy();
+  });
+
   it('shows the outcome once answered', async () => {
     await render(
       <PlanCardBody item={plan({ resolved: 'approved' })} actionable onRespond={jest.fn()} />,
