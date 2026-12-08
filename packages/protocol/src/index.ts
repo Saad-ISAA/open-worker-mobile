@@ -7,4 +7,5 @@ export * from './types';
 export * from './wire';
 export * from './frames';
 export * from './cardPayloads';
+export * from './client';
 export { itemsFromMessages, userItemFromContent } from './itemsFromMessages';

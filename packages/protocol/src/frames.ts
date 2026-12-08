@@ -98,7 +98,10 @@ export function approvalMessage(decision: ApprovalDecision): FrameOf<'approval'>
 }
 
 /** One-shot exact-action override for a reviewer-denied tool card; follow with a retry message. */
-export function allowAnywayMessage(name: string, args?: Record<string, unknown>): FrameOf<'allow_anyway'> {
+export function allowAnywayMessage(
+  name: string,
+  args?: Record<string, unknown>,
+): FrameOf<'allow_anyway'> {
   return { type: 'allow_anyway', name, ...(args ? { arguments: args } : {}) };
 }
 
@@ -138,7 +141,10 @@ export function connectorResponseMessage(approved: boolean): FrameOf<'connector_
   return { type: 'connector_response', approved };
 }
 
-export function itemsResponseMessage(approved: boolean, feedback?: string): FrameOf<'items_response'> {
+export function itemsResponseMessage(
+  approved: boolean,
+  feedback?: string,
+): FrameOf<'items_response'> {
   return { type: 'items_response', approved, ...(feedback ? { feedback } : {}) };
 }
 
