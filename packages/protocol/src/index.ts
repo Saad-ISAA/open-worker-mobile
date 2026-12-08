@@ -8,4 +8,5 @@ export * from './wire';
 export * from './frames';
 export * from './cardPayloads';
 export * from './client';
+export * from './session-socket';
 export { itemsFromMessages, userItemFromContent } from './itemsFromMessages';
