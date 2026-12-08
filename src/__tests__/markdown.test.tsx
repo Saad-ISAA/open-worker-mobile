@@ -33,4 +33,9 @@ describe('Markdown', () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith('https://example.com');
   });
+
+  it('joins soft line breaks inside a paragraph', async () => {
+    await render(<Markdown text={'one line\nnext line'} />);
+    expect(screen.getByText('one line next line')).toBeTruthy();
+  });
 });

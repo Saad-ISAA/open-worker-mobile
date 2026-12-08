@@ -15,6 +15,8 @@ export default function SessionLayout() {
       }}>
       <Stack.Screen name="[id]" options={{ title: 'Session', headerBackTitle: 'Sessions' }} />
       <Stack.Screen name="new" options={{ title: 'New session', presentation: 'modal' }} />
+      <Stack.Screen name="files" options={{ title: 'Files' }} />
+      <Stack.Screen name="file" options={{ title: 'File' }} />
     </Stack>
   );
 }

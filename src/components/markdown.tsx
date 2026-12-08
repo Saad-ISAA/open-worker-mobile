@@ -104,9 +104,13 @@ function Inline({ tokens, base }: { tokens?: Token[]; base?: TextStyle }): React
   });
 }
 
-/** marked keeps HTML entities in text; show them as the characters they stand for. */
+/**
+ * marked keeps HTML entities in text; show them as the characters they stand for. A single
+ * newline inside a paragraph is a soft break in markdown, so it reads as a space.
+ */
 function decode(s: string): string {
   return s
+    .replace(/\n/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')

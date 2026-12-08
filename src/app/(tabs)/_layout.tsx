@@ -38,9 +38,9 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inbox">
         <NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Badge hidden={waiting === 0}>
-          {String(waiting)}
-        </NativeTabs.Trigger.Badge>
+        {waiting > 0 ? (
+          <NativeTabs.Trigger.Badge>{String(waiting)}</NativeTabs.Trigger.Badge>
+        ) : null}
         <NativeTabs.Trigger.Icon sf="tray" md="inbox" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="automations">

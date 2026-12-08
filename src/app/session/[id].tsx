@@ -155,6 +155,17 @@ export default function SessionScreen() {
               <AppText tone="accent">‹ Back</AppText>
             </Pressable>
           ),
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Files in this session"
+              hitSlop={8}
+              onPress={() =>
+                router.push({ pathname: '/session/files', params: { id: params.id } })
+              }>
+              <AppText tone="accent">Files</AppText>
+            </Pressable>
+          ),
         }}
       />
       {banner ? (
