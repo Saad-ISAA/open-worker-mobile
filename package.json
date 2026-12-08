@@ -73,5 +73,6 @@
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
     ]
-  }
+  },
+  "license": "MIT"
 }

@@ -1,49 +1,104 @@
 # OpenWorker Mobile
 
-An iOS and Android client for a self-hosted [OpenWorker](https://github.com/andrewyng/openworker) server,
-built with React Native (Expo) and TypeScript.
+An iOS and Android app for your self-hosted [OpenWorker](https://github.com/andrewyng/openworker)
+server. Start sessions with your coworkers, follow them as they work, answer their approvals and
+questions, and manage automations, all from your phone.
 
-This is an unofficial, community-built client: it is not made or endorsed by the OpenWorker
-maintainers. It uses the OpenWorker logo from the MIT-licensed OpenWorker repository so the app is
-recognisable next to the desktop app; the icons are built from it by `scripts/make-icons.py`.
+> **Unofficial.** This is a community-built client. It is not made or endorsed by the OpenWorker
+> maintainers. It uses the OpenWorker logo from the MIT-licensed OpenWorker repository so the app
+> is recognisable next to the desktop app.
 
-The app connects to an unmodified OpenWorker server using the server's address and access token.
-It covers sessions, live streaming, approvals and the Inbox, automations, coworkers, skills, memory,
-connectors, MCP servers, settings and machines, wherever the server API allows remote use.
+<p>
+  <img src="docs/screenshots/ios-light-1-sessions.png" width="200" alt="Sessions list" />
+  <img src="docs/screenshots/ios-light-2-session.png" width="200" alt="A session with its steps open" />
+  <img src="docs/screenshots/ios-dark-6-automation.png" width="200" alt="An automation, in dark mode" />
+  <img src="docs/screenshots/android-light-1-sessions.png" width="200" alt="Sessions list on Android" />
+</p>
 
-## Status
+The app talks to an **unmodified** OpenWorker server using its address and access token. Nothing
+needs installing on the server, and nothing is sent anywhere but your server.
 
-Early development: app shell with tab navigation (Sessions, Inbox, Automations, More) and the shared
-protocol package. The full feature map is in [docs/map/00-INDEX.md](docs/map/00-INDEX.md).
+## What it does
 
-## Getting started
+- **Sessions.** Browse, search and pin your sessions. Start a new one with any coworker, in a new
+  temporary folder or a recent project folder.
+- **Live sessions.** Replies stream in as they are written. Each turn's tool calls fold into one
+  "N steps" line, as on the desktop, and the raw call and result are one tap away.
+- **Approvals and questions.** Allow or deny a tool call, answer questions, and review plans,
+  folder requests and other prompts, right in the session.
+- **Inbox.** Everything waiting for you across sessions you are not watching, filterable by kind.
+- **Files.** Open what a coworker made: Markdown, web pages, PDFs, images, CSV and code. Share
+  them to other apps. Word, Excel and PowerPoint files can't be read over the server's API yet,
+  so the app can ask the coworker for a PDF copy.
+- **Skills.** Type `/` or tap the skills button to run a skill.
+- **Automations.** See, pause and resume scheduled tasks, run one now, read past runs, and create
+  or edit simple daily, weekday or weekend schedules.
+- **Models and keys.** Set up providers, API keys and the default model on the server.
+- **Several servers.** Switch between servers from the home screen.
+- Light and dark mode, Dynamic Type, VoiceOver and TalkBack labels.
 
-Requirements: Node 22+, npm, and Xcode (iOS simulator) or Android Studio (emulator), or Expo Go on a device.
+The full feature map, including what is still to come, is in
+[docs/map/00-INDEX.md](docs/map/00-INDEX.md).
+
+## Connecting to your server
+
+1. On the server, find its address (for example `http://192.168.1.20:8765`, or an HTTPS address
+   behind a reverse proxy or a tailnet) and its access token (the `COWORKER_API_TOKEN` it was
+   started with).
+2. In the app, tap **Add server**, enter both, and tap **Test and save**.
+
+The token is kept in the phone's secure storage (Keychain on iOS, Keystore on Android) and is sent
+only to the server it belongs to. Plain `http://` is allowed for private networks; use HTTPS for
+anything that crosses the internet.
+
+### Server-side notes
+
+- **Browser tools.** The agent's browser runs on the server, not on the phone. It needs Playwright
+  and Chromium, and because Chromium starts with a visible window, a headless server also needs a
+  virtual display such as Xvfb:
+  ```sh
+  pip install playwright && python -m playwright install --with-deps chromium
+  apt-get install -y xvfb
+  Xvfb :99 -screen 0 1280x1024x24 & export DISPLAY=:99   # then start the server
+  ```
+  Without them, the agent falls back to its web search and fetch tools.
+- **Signing in to connectors.** Connectors whose sign-in opens a browser on the server host (OAuth)
+  need to be connected from the desktop app or a browser on that machine.
+
+## Building it
+
+Requirements: Node 22 or later, npm, and Xcode (iOS) or Android Studio (Android). The app uses
+native modules, so it runs as a development build rather than in Expo Go.
 
 ```sh
 npm install
-npm start          # Metro; press i for iOS, a for Android
-npm run ios        # open in the iOS simulator
-npm run android    # open in the Android emulator
+npx expo run:ios       # build and open in the iOS simulator
+npx expo run:android   # build and open in an Android emulator or device
+npm start              # Metro only, for an already installed development build
 ```
 
-Checks:
+Checks, also run in CI:
 
 ```sh
-npm run typecheck
-npm run lint
-npm test
-npm run check      # all of the above
+npm run check          # typecheck, lint and tests
 ```
 
-## Layout
+Release builds use [EAS Build](https://docs.expo.dev/build/introduction/); see `eas.json`.
 
-- `src/app/`: screens (expo-router, file-based routes)
-- `src/components/`, `src/hooks/`, `src/constants/`: shared UI code
-- `packages/protocol/`: server protocol helpers (URLs, types, frames), tested without React Native
+## Project layout
 
-## Docs
+- `src/app/`: screens, as file-based routes (expo-router)
+- `src/features/`: feature code (sessions, approvals, artifacts, automations, servers, models)
+- `src/components/`, `src/theme/`: shared UI and the design tokens, taken from the desktop app
+- `packages/protocol/`: the OpenWorker wire protocol (REST, WebSocket frames, transcript), plain
+  TypeScript with its own tests
+- `docs/map/`: the feature map; `docs/screenshots/`: reference screenshots
 
-- [docs/map/00-INDEX.md](docs/map/00-INDEX.md): the A-to-Z feature map, app structure and client rules
-- [docs/map/LATER.md](docs/map/LATER.md): deferred work
-- [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md): first-pass overview and stack rationale
+## Contributing
+
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and
+report security problems as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). OpenWorker itself is MIT-licensed by its authors.
