@@ -1,16 +1,9 @@
 import { transportRisk } from '@openworker-mobile/protocol';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { AvoidKeyboard } from '@/components/avoid-keyboard';
 import { SecretField } from '@/components/secret-field';
 import { AppText, Badge, Banner, Button, ErrorState, Skeleton } from '@/components/ui';
 import {
@@ -187,9 +180,7 @@ export default function ProviderScreen() {
   );
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <AvoidKeyboard style={styles.flex}>
       <Stack.Screen options={{ title: provider.title }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -288,7 +279,7 @@ export default function ProviderScreen() {
           />
         ) : null}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AvoidKeyboard>
   );
 }
 

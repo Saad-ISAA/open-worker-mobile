@@ -1,18 +1,11 @@
 import type { Item } from '@openworker-mobile/protocol';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AvoidKeyboard } from '@/components/avoid-keyboard';
 import { Icon } from '@/components/icon';
 import { Markdown } from '@/components/markdown';
 import { AppText, Banner } from '@/components/ui';
@@ -199,10 +192,7 @@ export default function SessionScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: colors.canvas }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+    <AvoidKeyboard style={[styles.flex, { backgroundColor: colors.canvas }]}>
       <Stack.Screen
         options={{
           title: params.title || 'Session',
@@ -411,7 +401,7 @@ export default function SessionScreen() {
           setPickerOpen(false);
         }}
       />
-    </KeyboardAvoidingView>
+    </AvoidKeyboard>
   );
 }
 

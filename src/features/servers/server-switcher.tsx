@@ -54,7 +54,10 @@ export function ServerSwitcherButton({ server }: { server: ServerRecord }) {
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.button,
-          { borderColor: colors.line, backgroundColor: pressed ? colors.chromePressed : colors.panel },
+          {
+            borderColor: colors.line,
+            backgroundColor: pressed ? colors.chromePressed : colors.panel,
+          },
         ]}>
         <View style={[styles.dot, { backgroundColor: dot }]} />
         <AppText variant="ui" style={styles.buttonName} numberOfLines={1}>
@@ -113,10 +116,7 @@ function SheetRow({
         <AppText variant="meta" tone="muted" numberOfLines={1} style={{ fontFamily: fonts.mono }}>
           {server.url}
         </AppText>
-        <AppText
-          variant="meta"
-          tone={risk === 'secure' ? 'faint' : 'warn'}
-          numberOfLines={1}>
+        <AppText variant="meta" tone={risk === 'secure' ? 'faint' : 'warn'} numberOfLines={1}>
           {note}
         </AppText>
       </View>
@@ -189,7 +189,10 @@ export function ServerSheet({ visible, onClose }: { visible: boolean; onClose: (
                 Add a server
               </AppText>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => go('/connect')} style={styles.action}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => go('/connect')}
+              style={styles.action}>
               <Icon name="settings" size={18} color={colors.muted} />
               <AppText>Manage servers</AppText>
             </Pressable>
@@ -216,7 +219,12 @@ const styles = StyleSheet.create({
   buttonHost: { flex: 1 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   scrim: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: space.sm, maxHeight: '80%' },
+  sheet: {
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingTop: space.sm,
+    maxHeight: '80%',
+  },
   grabber: { width: 36, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: space.sm },
   sheetHead: {
     flexDirection: 'row',
@@ -235,7 +243,11 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   sheetRowText: { flex: 1, gap: 2 },
-  actions: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm, paddingHorizontal: space.md },
+  actions: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: space.sm,
+    paddingHorizontal: space.md,
+  },
   action: {
     minHeight: 48,
     flexDirection: 'row',

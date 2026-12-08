@@ -1,15 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { AvoidKeyboard } from '@/components/avoid-keyboard';
 import { AppText, Banner, Button, SegmentedControl } from '@/components/ui';
 import { getAutomation } from '@/features/automations/api';
 import { fromCron, phoneTimeZone, toCron, type Repeat } from '@/features/automations/schedule';
@@ -97,9 +90,7 @@ export default function AutomationFormScreen() {
   ];
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <AvoidKeyboard style={styles.flex}>
       <Stack.Screen
         options={{
           title: id ? 'Edit automation' : 'New automation',
@@ -217,7 +208,7 @@ export default function AutomationFormScreen() {
           loading={busy}
         />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AvoidKeyboard>
   );
 }
 

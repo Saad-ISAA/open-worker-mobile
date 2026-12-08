@@ -18,3 +18,12 @@ jest.mock('react-native-reanimated', () => {
     withTiming: (v: unknown) => v,
   };
 });
+
+// The keyboard library is native; in tests its views are plain Views.
+jest.mock('react-native-keyboard-controller', () => {
+  const { View } = require('react-native');
+  return {
+    KeyboardAvoidingView: View,
+    KeyboardProvider: ({ children }: { children: unknown }) => children,
+  };
+});

@@ -9,16 +9,9 @@ import {
 } from '@openworker-mobile/protocol';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { AvoidKeyboard } from '@/components/avoid-keyboard';
 import { SecretField } from '@/components/secret-field';
 import { AppText, Banner, Button } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
@@ -196,9 +189,7 @@ export default function EditServerScreen() {
   const failure = result && !result.ok && result.failure ? FAILURE[result.failure] : null;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <AvoidKeyboard style={styles.flex}>
       <Stack.Screen options={{ title: existing ? 'Edit server' : 'Add server' }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -303,7 +294,7 @@ export default function EditServerScreen() {
           />
         ) : null}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AvoidKeyboard>
   );
 }
 
