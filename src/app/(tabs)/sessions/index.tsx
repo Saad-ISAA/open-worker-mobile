@@ -140,8 +140,8 @@ export default function SessionsScreen() {
   };
 
   const open = (s: SessionInfo) =>
-    router.push({ pathname: '/sessions/[id]', params: { id: s.session_id, title: s.title ?? '' } });
-  const newSession = () => router.push('/sessions/new');
+    router.push({ pathname: '/session/[id]', params: { id: s.session_id, title: s.title ?? '' } });
+  const newSession = () => router.push('/session/new');
   const serverName = active.status === 'ready' ? active.server.name : 'Sessions';
 
   return (

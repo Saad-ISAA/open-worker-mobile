@@ -29,6 +29,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="connect" />
+            <Stack.Screen name="session" />
             <Stack.Screen
               name="signed-out"
               options={{ presentation: 'fullScreenModal', gestureEnabled: false }}

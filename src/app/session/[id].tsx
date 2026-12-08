@@ -1,0 +1,211 @@
+import type { Item } from '@openworker-mobile/protocol';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { AppText, Banner, Button } from '@/components/ui';
+import { useActiveServer } from '@/features/servers/active-server';
+import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
+import { useSession } from '@/features/session/use-session';
+import { useAppTheme } from '@/theme/theme-provider';
+import { hitTarget, radius, space } from '@/theme/tokens';
+
+type Row =
+  | { key: string; item: Item; index: number }
+  | { key: 'streaming'; streaming: string; reasoning: string };
+
+export default function SessionScreen() {
+  const { colors, type } = useAppTheme();
+  const params = useLocalSearchParams<{
+    id: string;
+    title?: string;
+    workspace?: string;
+    agent?: string;
+  }>();
+  const active = useActiveServer();
+  const client = active.status === 'ready' ? active.client : null;
+  const {
+    state,
+    status,
+    lastError,
+    send,
+    stop,
+    retry,
+    answerApproval,
+    answerQuestion,
+    answerCard,
+  } = useSession({
+    client,
+    sessionId: params.id,
+    workspace: params.workspace || undefined,
+    agent: params.agent || undefined,
+  });
+  const [draft, setDraft] = useState('');
+  const listRef = useRef<FlatList<Row>>(null);
+
+  const rows = useMemo<Row[]>(() => {
+    const r: Row[] = state.items.map((item, index) => ({ key: `i${index}`, item, index }));
+    if (state.streaming || state.reasoning || state.running)
+      r.push({ key: 'streaming', streaming: state.streaming, reasoning: state.reasoning });
+    return r;
+  }, [state.items, state.streaming, state.reasoning, state.running]);
+
+  useEffect(() => {
+    const t = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
+    return () => clearTimeout(t);
+  }, [rows.length, state.streaming]);
+
+  const actions: CardActions = {
+    approve: answerApproval,
+    answer: answerQuestion,
+    respond: answerCard,
+    retry: () => void retry(),
+  };
+
+  const live = status === 'open';
+  const banner =
+    status === 'reconnecting' || status === 'connecting'
+      ? { tone: 'warn' as const, title: status === 'connecting' ? 'Connecting…' : 'Reconnecting…' }
+      : status === 'failed' || status === 'refused'
+        ? {
+            tone: 'danger' as const,
+            title: "This session can't open",
+            body: lastError ?? undefined,
+          }
+        : status === 'token_rejected'
+          ? { tone: 'danger' as const, title: 'The server rejected the token' }
+          : null;
+
+  const submit = () => {
+    if (send(draft)) setDraft('');
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.flex, { backgroundColor: colors.canvas }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      <Stack.Screen
+        options={{
+          title: params.title || 'Session',
+          headerLargeTitle: false,
+        }}
+      />
+      {banner ? (
+        <View style={styles.bannerWrap}>
+          <Banner
+            tone={banner.tone}
+            title={banner.title}
+            body={'body' in banner ? banner.body : undefined}
+          />
+        </View>
+      ) : null}
+      {state.preparingSandbox ? (
+        <View style={styles.bannerWrap}>
+          <Banner tone="accent" title="Preparing the sandbox…" />
+        </View>
+      ) : null}
+      <FlatList
+        ref={listRef}
+        data={rows}
+        keyExtractor={(r) => r.key}
+        contentContainerStyle={styles.list}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode="interactive"
+        renderItem={({ item: row }) =>
+          'item' in row ? (
+            <TranscriptItem
+              item={row.item}
+              index={row.index}
+              isLast={row.index === state.items.length - 1}
+              actions={actions}
+            />
+          ) : (
+            <View style={styles.streaming} accessibilityLiveRegion="polite">
+              {row.reasoning && !row.streaming ? (
+                <AppText variant="meta" tone="faint">
+                  Thinking…
+                </AppText>
+              ) : null}
+              {row.streaming ? (
+                <AppText selectable>{row.streaming}</AppText>
+              ) : !row.reasoning ? (
+                <AppText variant="meta" tone="faint">
+                  {state.compacting ? 'Summarizing earlier context…' : 'Working…'}
+                </AppText>
+              ) : null}
+            </View>
+          )
+        }
+        ListEmptyComponent={
+          live ? (
+            <View style={styles.empty}>
+              <AppText tone="muted">Send a message to start.</AppText>
+            </View>
+          ) : undefined
+        }
+      />
+      <View
+        style={[styles.composer, { borderTopColor: colors.line, backgroundColor: colors.chrome }]}>
+        {state.facts.model ? (
+          <AppText variant="label" tone="faint">
+            {[state.facts.agent, state.facts.model, state.facts.mode].filter(Boolean).join(' · ')}
+          </AppText>
+        ) : null}
+        <View style={styles.composerRow}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            placeholder={state.running ? 'Wait for the reply to finish…' : 'Message'}
+            placeholderTextColor={colors.placeholder}
+            accessibilityLabel="Message"
+            multiline
+            style={[styles.input, type.body, { backgroundColor: colors.paper, color: colors.ink }]}
+          />
+          {state.running ? (
+            <Button
+              title="Stop"
+              variant="danger"
+              onPress={() => void stop()}
+              accessibilityHint="Stops the current reply"
+            />
+          ) : (
+            <Button title="Send" onPress={submit} disabled={!draft.trim() || !live} />
+          )}
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  bannerWrap: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  list: { padding: space.lg, gap: space.md, flexGrow: 1 },
+  streaming: { gap: space.xs },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: space.xxl },
+  composer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
+    paddingBottom: space.lg,
+    gap: space.xs,
+  },
+  composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+  input: {
+    flex: 1,
+    minHeight: hitTarget,
+    maxHeight: 160,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.md,
+    paddingTop: space.md,
+    paddingBottom: space.md,
+  },
+});
