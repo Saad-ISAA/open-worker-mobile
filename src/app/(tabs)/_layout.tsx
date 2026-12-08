@@ -1,8 +1,11 @@
 import { Redirect, router } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { useActiveServer } from '@/features/servers/active-server';
+import { listSessions } from '@/features/sessions/api';
+import { waitingCount } from '@/features/sessions/list-model';
+import { usePolled } from '@/hooks/use-polled';
 import { useAppTheme } from '@/theme/theme-provider';
 
 /** The four top-level areas (docs/map/01 §2.4): Sessions, Inbox, Automations, More. */
@@ -10,6 +13,11 @@ export default function TabsLayout() {
   const { colors } = useAppTheme();
   const active = useActiveServer();
   const signedOut = active.status === 'ready' && active.signedOut;
+  const client = active.status === 'ready' ? active.client : null;
+  // Inbox badge: every prompt waiting on a session, inline or parked (sessions[].attention).
+  const fetcher = useMemo(() => (client ? () => listSessions(client) : null), [client]);
+  const { data: sessions } = usePolled(fetcher, 10_000);
+  const waiting = sessions ? waitingCount(sessions) : 0;
 
   // A 401 from the active server raises the signed-out gate over the tabs.
   useEffect(() => {
@@ -30,6 +38,9 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inbox">
         <NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Badge hidden={waiting === 0}>
+          {String(waiting)}
+        </NativeTabs.Trigger.Badge>
         <NativeTabs.Trigger.Icon sf="tray" md="inbox" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="automations">

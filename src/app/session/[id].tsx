@@ -1,8 +1,9 @@
 import type { Item } from '@openworker-mobile/protocol';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
+  Pressable,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -113,6 +114,19 @@ export default function SessionScreen() {
         options={{
           title: params.title || 'Session',
           headerLargeTitle: false,
+          // A session opened from "New session" is the first screen of its stack, so the
+          // native back button is missing: always offer a way back to the list.
+          headerLeft: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to sessions"
+              hitSlop={8}
+              onPress={() =>
+                router.canDismiss() ? router.dismissAll() : router.replace('/sessions')
+              }>
+              <AppText tone="accent">‹ Sessions</AppText>
+            </Pressable>
+          ),
         }}
       />
       {banner ? (

@@ -2,7 +2,11 @@ import {
   ApiError,
   SessionSocket,
   approvalMessage,
+  findPendingRow,
   initialTranscript,
+  listPendingInbox,
+  resolutionForFrame,
+  resolveInboxItem,
   interruptMessage,
   questionResponseMessage,
   retryMessage,
@@ -10,6 +14,8 @@ import {
   userMessage,
   type ApprovalDecision,
   type ClientFrame,
+  type InboxItemKind,
+  type Item,
   type OpenWorkerClient,
   type SocketStatus,
 } from '@openworker-mobile/protocol';
@@ -123,28 +129,61 @@ export function useSession({
   const stop = useCallback(() => sendFrame(interruptMessage()), [sendFrame]);
   const retry = useCallback(() => sendFrame(retryMessage()), [sendFrame]);
 
-  const answerApproval = useCallback(
-    (index: number, decision: ApprovalDecision) => {
-      if (sendFrame(approvalMessage(decision)))
-        dispatch({ type: 'card_resolved', index, resolved: decision });
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  /**
+   * Answers the card at `index`. The Inbox row for the prompt is resolved by id when it can
+   * be found (first responder wins across devices, and it cannot answer a different prompt);
+   * the socket frame is the fallback for a prompt without a row.
+   */
+  const answer = useCallback(
+    async (index: number, frame: ClientFrame, resolved: string) => {
+      const card = stateRef.current.items[index];
+      const kind = card ? INBOX_KIND[card.kind] : undefined;
+      const resolution = resolutionForFrame(frame);
+      if (client && card && kind && resolution) {
+        try {
+          const rows = await listPendingInbox(client, { sessionId });
+          const row = findPendingRow(rows, {
+            kind,
+            toolCallId: 'toolCallId' in card ? card.toolCallId : undefined,
+          });
+          if (row) {
+            const outcome = await resolveInboxItem(client, row, resolution);
+            dispatch({
+              type: 'card_resolved',
+              index,
+              resolved: outcome === 'already_answered' ? 'answered elsewhere' : resolved,
+            });
+            return;
+          }
+        } catch {
+          // Fall back to the socket below.
+        }
+      }
+      if (sendFrame(frame)) dispatch({ type: 'card_resolved', index, resolved });
     },
-    [sendFrame],
+    [client, sessionId, sendFrame],
+  );
+
+  const answerApproval = useCallback(
+    (index: number, decision: ApprovalDecision) =>
+      void answer(index, approvalMessage(decision), decision),
+    [answer],
   );
 
   const answerQuestion = useCallback(
-    (index: number, answer: string) => {
-      if (sendFrame(questionResponseMessage(answer)))
-        dispatch({ type: 'card_resolved', index, resolved: answer });
-    },
-    [sendFrame],
+    (index: number, text: string) => void answer(index, questionResponseMessage(text), text),
+    [answer],
   );
 
-  /** For the other gate cards: sends the given frame and marks the card answered. */
+  /** For the other gate cards: answers with the given frame and marks the card answered. */
   const answerCard = useCallback(
-    (index: number, frame: ClientFrame, resolved: string) => {
-      if (sendFrame(frame)) dispatch({ type: 'card_resolved', index, resolved });
-    },
-    [sendFrame],
+    (index: number, frame: ClientFrame, resolved: string) => void answer(index, frame, resolved),
+    [answer],
   );
 
   return {
@@ -159,6 +198,18 @@ export function useSession({
     answerCard,
   };
 }
+
+/** Which Inbox row kind holds each card kind. */
+const INBOX_KIND: Partial<Record<Item['kind'], InboxItemKind>> = {
+  approval: 'approval',
+  question: 'question',
+  dirreq: 'directory',
+  toolreq: 'tool',
+  connreq: 'connector',
+  planreq: 'plan',
+  teamreq: 'plan',
+  itemsreq: 'plan',
+};
 
 export function describeError(e: unknown): string {
   if (e instanceof ApiError) return e.serverMessage ?? e.message;
