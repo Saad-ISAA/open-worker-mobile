@@ -8,7 +8,7 @@ import { WebView } from 'react-native-webview';
 import { Markdown } from '@/components/markdown';
 import { AppText, Banner, Button, ErrorState, ListRow, Section, Skeleton } from '@/components/ui';
 import { readArtifact, type ArtifactContent } from '@/features/artifacts/api';
-import { shareArtifact } from '@/features/artifacts/share';
+import { shareArtifact, writeToCache } from '@/features/artifacts/share';
 import { useActiveServer } from '@/features/servers/active-server';
 import { describeError } from '@/features/session/use-session';
 import { useAppTheme } from '@/theme/theme-provider';
@@ -66,6 +66,41 @@ function CsvTable({ text }: { text: string }) {
   );
 }
 
+/**
+ * A PDF on iOS. WKWebView cannot load a data: URL through react-native-webview (it is
+ * handed to loadFileURL and throws), so the PDF is written to its own cache folder and the
+ * web view may read that one file and nothing else.
+ */
+function PdfView({ name, content }: { name: string; content: ArtifactContent }) {
+  const file = useMemo(() => {
+    try {
+      return writeToCache(
+        name.toLowerCase().endsWith('.pdf') ? name : `${name}.pdf`,
+        content,
+        'pdf-preview',
+      );
+    } catch {
+      return null;
+    }
+  }, [name, content]);
+  if (!file)
+    return <Banner tone="danger" title="Couldn't open this PDF" body="It can still be shared." />;
+  return (
+    <WebView
+      source={{ uri: file.uri }}
+      allowingReadAccessToURL={file.uri}
+      style={styles.web}
+      originWhitelist={['*']}
+      javaScriptEnabled={false}
+      allowFileAccess={false}
+      setSupportMultipleWindows={false}
+      incognito
+      // Only the PDF itself; nothing it links to.
+      onShouldStartLoadWithRequest={(req) => req.url === file.uri}
+    />
+  );
+}
+
 function Body({
   content,
   name,
@@ -116,17 +151,7 @@ function Body({
     if (content.kind === 'pdf')
       return Platform.OS === 'ios' ? (
         content.data_url.startsWith('data:application/pdf;base64,') ? (
-          <WebView
-            source={{ uri: content.data_url }}
-            style={styles.web}
-            originWhitelist={['*']}
-            javaScriptEnabled={false}
-            allowFileAccess={false}
-            setSupportMultipleWindows={false}
-            incognito
-            // Only the PDF itself; nothing it links to.
-            onShouldStartLoadWithRequest={(req) => req.url === content.data_url}
-          />
+          <PdfView name={name} content={content} />
         ) : (
           <Banner tone="danger" title="This file isn't a PDF" body="It can still be shared." />
         )
