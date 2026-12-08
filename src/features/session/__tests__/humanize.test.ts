@@ -105,6 +105,10 @@ describe('visibleText', () => {
     expect(visibleText('a\u0000b\u200bc')).toBe('a\\u0000b\\u200bc');
   });
 
+  it('also shows the Arabic letter mark, word joiners and Hangul fillers', () => {
+    expect(visibleText('a\u061cb\u2060c\u3164d')).toBe('a\\u061cb\\u2060c\\u3164d');
+  });
+
   it('keeps newlines, tabs and ordinary text', () => {
     expect(visibleText('line 1\n\tline 2 — ok')).toBe('line 1\n\tline 2 — ok');
   });

@@ -97,6 +97,12 @@ describe('stepRows', () => {
     ).toEqual(['c1:-', 'c2:once']);
   });
 
+  it('does not pair a call id that points at a different tool', () => {
+    const call = { ...(tool('read_file') as object), callId: 'c1' } as Item;
+    const ap = { ...(approval('write_file', 'once') as object), toolCallId: 'c1' } as Item;
+    expect(rowsOf([call, ap]).map((r) => r.type)).toEqual(['step', 'ask']);
+  });
+
   it('keeps an approval whose call id matches nothing on its own row', () => {
     const ap = { ...(approval('write_file', 'once') as object), toolCallId: 'gone' } as Item;
     const rows = rowsOf([tool('write_file'), ap]);

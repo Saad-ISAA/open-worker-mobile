@@ -79,7 +79,7 @@ export function RiskFacts({ item }: { item: Extract<Item, { kind: 'approval' }> 
   return (
     <View style={styles.wrap}>
       {facts.map((f, i) => (
-        <Badge key={i} label={f.label} tone={f.tone} />
+        <Badge key={i} label={visibleText(f.label)} tone={f.tone} />
       ))}
     </View>
   );

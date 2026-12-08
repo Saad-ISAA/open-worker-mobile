@@ -83,7 +83,8 @@ export function stepRows(items: TurnItem[]): StepRow[] {
     if (ap.toolCallId) {
       // The server names the call an approval decided: trust that over any guess.
       const call = items.find(
-        (it): it is ToolItem => it.kind === 'tool' && it.callId === ap.toolCallId,
+        (it): it is ToolItem =>
+          it.kind === 'tool' && it.callId === ap.toolCallId && it.name === ap.name,
       );
       best = call ? rowOf.get(call) : undefined;
       if (best?.approval) best = undefined;

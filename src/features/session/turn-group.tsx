@@ -128,7 +128,7 @@ export function StepLine({ tool, approval }: { tool: ToolItem; approval?: Approv
           <AppText variant="label" tone="danger">
             Blocked by the reviewer
           </AppText>
-          <AppText variant="meta">{tool.reviewerReason}</AppText>
+          <AppText variant="meta">{visibleText(tool.reviewerReason)}</AppText>
         </View>
       ) : null}
     </View>
