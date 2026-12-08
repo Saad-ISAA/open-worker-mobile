@@ -43,8 +43,9 @@ export function PlanCardBody({
   // The flag, not the step list, decides the buttons: a plan proposed under auto-approve
   // never offers a mode change, even if its steps are missing.
   const restricted = !!item.autoApprove;
-  // The steps and their scoped-grant note belong to auto-approve plans only.
-  const steps = restricted ? item.steps : undefined;
+  // Steps are always shown when present; the scoped-grant note is true only under
+  // auto-approve, so only that case shows it.
+  const steps = item.steps;
 
   const approveAndRun = () =>
     Alert.alert(
@@ -88,10 +89,12 @@ export function PlanCardBody({
               ) : null}
             </View>
           ))}
-          <AppText variant="meta" tone="muted">
-            Approving lets these exact steps run without a card, for this request only. Anything
-            else is still reviewed, and safety checks still ask you.
-          </AppText>
+          {restricted ? (
+            <AppText variant="meta" tone="muted">
+              Approving lets these exact steps run without a card, for this request only. Anything
+              else is still reviewed, and safety checks still ask you.
+            </AppText>
+          ) : null}
         </View>
       ) : null}
 

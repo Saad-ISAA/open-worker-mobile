@@ -82,6 +82,7 @@ describe('PlanCardBody', () => {
         onRespond={jest.fn()}
       />,
     );
+    expect(screen.getByText('Run')).toBeTruthy();
     expect(screen.queryByText(/these exact steps/)).toBeNull();
     expect(screen.getByText('Approve & run')).toBeTruthy();
   });
