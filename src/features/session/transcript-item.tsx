@@ -46,17 +46,10 @@ function Card({
 }) {
   const { colors } = useAppTheme();
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.panel,
-          borderColor: tone === 'warn' ? colors.warnInk : colors.lineStrong,
-        },
-      ]}>
-      <AppText variant="label" tone={tone === 'warn' ? 'warn' : 'accent'}>
-        {title}
-      </AppText>
+    <View style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.lineStrong }]}>
+      <View style={styles.cardHead}>
+        <Badge label={title} tone={tone} />
+      </View>
       {children}
     </View>
   );
@@ -172,6 +165,7 @@ function Decision({
  * explicit "Show all", with a visible truncation marker.
  */
 function ArgsBlock({ args }: { args: unknown }) {
+  const { colors } = useAppTheme();
   const [all, setAll] = useState(false);
   if (args === undefined || args === null) return null;
   let text: string;
@@ -196,8 +190,8 @@ function ArgsBlock({ args }: { args: unknown }) {
     lines.length > MAX_LINES ? Math.min(lines.slice(0, MAX_LINES).join('\n').length, LIMIT) : LIMIT;
   const long = text.length > cut;
   return (
-    <View style={styles.args}>
-      <AppText variant="mono" tone="muted" selectable>
+    <View style={[styles.args, { backgroundColor: colors.paper }]}>
+      <AppText variant="mono" tone="ink" selectable>
         {long && !all ? `${text.slice(0, cut)}\n… (${text.length - cut} more characters)` : text}
       </AppText>
       {long ? (
@@ -364,8 +358,8 @@ export function TranscriptItem({
       );
     case 'approval':
       return (
-        <Card title="Needs your approval" tone="warn">
-          <AppText>{item.name}</AppText>
+        <Card title="Needs approval" tone="warn">
+          <AppText style={styles.cardTitle}>{item.name}</AppText>
           {item.reason ? (
             <AppText variant="ui" tone="muted">
               {item.reason}
@@ -379,11 +373,16 @@ export function TranscriptItem({
             <Stale />
           ) : (
             <View style={styles.actions}>
-              <Button title="Allow once" onPress={() => actions.approve(index, 'once')} />
+              <Button
+                title="Allow once"
+                onPress={() => actions.approve(index, 'once')}
+                style={styles.grow}
+              />
               <Button
                 title="Deny"
-                variant="danger"
+                variant="secondary"
                 onPress={() => actions.approve(index, 'deny')}
+                style={styles.grow}
               />
               {item.readonlyOk ? (
                 <Button
@@ -533,11 +532,19 @@ const styles = StyleSheet.create({
   tool: { paddingVertical: space.xs, gap: space.xs },
   notice: { alignItems: 'center', gap: space.xs, paddingVertical: space.xs },
   center: { textAlign: 'center' },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space.md, gap: space.sm },
+  card: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.lg,
+    padding: space.md + 2,
+    gap: space.sm + 2,
+  },
+  cardHead: { flexDirection: 'row' },
+  cardTitle: { fontWeight: '600' },
+  grow: { flexGrow: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   answerRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
-  args: { gap: space.xs },
+  args: { gap: space.xs, borderRadius: radius.md, padding: space.md },
   answerInput: {
     flex: 1,
     minHeight: hitTarget,
