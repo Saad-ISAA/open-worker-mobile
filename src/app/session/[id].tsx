@@ -15,7 +15,12 @@ import { Markdown } from '@/components/markdown';
 import { AppText, Banner, Button } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
-import { createdWorkspace } from '@/features/session/created-sessions';
+import { finalizeRun } from '@/features/automations/api';
+import {
+  launchFor,
+  takePendingPrompt,
+  takeRunToFinalize,
+} from '@/features/session/created-sessions';
 import { useSession } from '@/features/session/use-session';
 import { useAppTheme } from '@/theme/theme-provider';
 import { hitTarget, radius, space } from '@/theme/tokens';
@@ -40,6 +45,7 @@ export default function SessionScreen() {
   // Only the id and a display title come from the route; see created-sessions.ts.
   const params = useLocalSearchParams<{ id: string; title?: string }>();
   const active = useActiveServer();
+  const launch = launchFor(params.id);
   const client = active.status === 'ready' ? active.client : null;
   const {
     state,
@@ -54,8 +60,31 @@ export default function SessionScreen() {
   } = useSession({
     client,
     sessionId: params.id,
-    workspace: createdWorkspace(params.id),
+    workspace: launch?.workspace,
+    agent: launch?.agent,
   });
+
+  // A session the app set up with a first prompt (an automation's Run now) sends it once,
+  // as soon as the server has said `ready`.
+  const ready = !!(state.facts.model || state.facts.agent);
+  useEffect(() => {
+    if (status !== 'open' || !ready || state.running) return;
+    const prompt = takePendingPrompt(params.id);
+    if (prompt) send(prompt);
+  }, [status, ready, state.running, params.id, send]);
+
+  // ...and when that first turn ends, the manual run is finalized on the server.
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (state.running) {
+      wasRunning.current = true;
+      return;
+    }
+    if (!wasRunning.current) return;
+    wasRunning.current = false;
+    const run = takeRunToFinalize(params.id);
+    if (run && client) finalizeRun(client, run.taskId, run.runId).catch(() => {});
+  }, [state.running, params.id, client]);
   const [draft, setDraft] = useState('');
   const listRef = useRef<FlatList<Row>>(null);
 
@@ -120,12 +149,10 @@ export default function SessionScreen() {
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back to sessions"
+              accessibilityLabel="Back"
               hitSlop={8}
-              onPress={() =>
-                router.canDismiss() ? router.dismissAll() : router.replace('/sessions')
-              }>
-              <AppText tone="accent">‹ Sessions</AppText>
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/sessions'))}>
+              <AppText tone="accent">‹ Back</AppText>
             </Pressable>
           ),
         }}

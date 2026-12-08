@@ -1,15 +1,52 @@
 /**
- * Workspaces the app itself created for new sessions, by session id. The session screen
- * takes its workspace only from here, never from route parameters: every route is also a
- * deep link, and a crafted link must not open a session rooted in an arbitrary folder on
- * the server.
+ * Sessions the app itself set up, by session id: the workspace and coworker the server
+ * gave it, and for an automation's "Run now" the prompt to send and the run to finalize.
+ *
+ * The session screen takes these only from here, never from route parameters: every route
+ * is also a deep link, and a crafted link must not open a session rooted in an arbitrary
+ * folder on the server or send a prompt on the person's behalf.
  */
-const created = new Map<string, string>();
+export interface SessionLaunch {
+  workspace?: string;
+  agent?: string;
+  /** Sent once, when the session's socket is first ready. */
+  prompt?: string;
+  /** A manual automation run to finalize when its first turn ends. */
+  run?: { taskId: string; runId: string };
+}
+
+const launches = new Map<string, SessionLaunch>();
+
+export function rememberLaunch(sessionId: string, launch: SessionLaunch): void {
+  launches.set(sessionId, launch);
+}
 
 export function rememberCreatedWorkspace(sessionId: string, workspace: string): void {
-  created.set(sessionId, workspace);
+  launches.set(sessionId, { ...launches.get(sessionId), workspace });
 }
 
 export function createdWorkspace(sessionId: string): string | undefined {
-  return created.get(sessionId);
+  return launches.get(sessionId)?.workspace;
+}
+
+export function launchFor(sessionId: string): SessionLaunch | undefined {
+  return launches.get(sessionId);
+}
+
+/** Returns the pending prompt once; later calls get nothing. */
+export function takePendingPrompt(sessionId: string): string | undefined {
+  const l = launches.get(sessionId);
+  if (!l?.prompt) return undefined;
+  launches.set(sessionId, { ...l, prompt: undefined });
+  return l.prompt;
+}
+
+/** Returns the run to finalize once. */
+export function takeRunToFinalize(
+  sessionId: string,
+): { taskId: string; runId: string } | undefined {
+  const l = launches.get(sessionId);
+  if (!l?.run) return undefined;
+  launches.set(sessionId, { ...l, run: undefined });
+  return l.run;
 }
