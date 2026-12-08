@@ -47,11 +47,29 @@ refuses such a token with a clear message. Generate server tokens with `openssl 
   first, for example from `POST /v1/workspaces/temp`.
 - Expo's jest runtime replaces `fetch`, so the live tests use Node's `http` and `ws` modules.
 
+## Transport security (http) in the app's own build
+
+Native debug build of this app on the iOS simulator (`expo run:ios`). Its `Info.plist` has the Expo
+defaults: `NSAllowsArbitraryLoads = false` and `NSAllowsLocalNetworking = true`.
+
+| Address | `fetch` (REST) | WebSocket |
+| --- | --- | --- |
+| `http://192.168.x.x` (LAN IP) | allowed | allowed |
+| `http://<name>.local` | allowed | allowed |
+| `http://100.x.y.z` (Tailscale IP) | **blocked by ATS** | allowed (WebSocket does not go through ATS) |
+| `http://example.com` (public) | **blocked by ATS** | not tried |
+| `https://example.com` | allowed | — |
+
+Android: Expo's generated project sets `usesCleartextTraffic="true"` only in the debug manifests,
+so a release build refuses every `http://` address, LAN included.
+
+So with the defaults, a release build reaches an http server only on iOS, and only on a LAN IP or
+`.local` name. Tailscale over http (which WireGuard already encrypts) and any http server on Android
+would fail. The production policy is an open decision (see the board).
+
 ## Still open
 
-- **ATS / cleartext (http on LAN and Tailscale):** Expo Go has its own App Transport Security and
-  cleartext settings, so these results do not show what the app's own build allows. That needs a
-  development build with the app's `app.json` settings.
+- Production http policy (above).
 - Real phones, an https Tailscale name, live assistant streaming (needs a model API key on the
   test server), and backgrounding for 30 s.
 

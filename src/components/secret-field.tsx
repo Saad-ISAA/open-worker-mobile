@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { Fonts, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useAppTheme } from '@/theme/theme-provider';
+import { fonts, hitTarget, radius, space } from '@/theme/tokens';
 
 type Props = Omit<
   TextInputProps,
@@ -16,12 +16,12 @@ type Props = Omit<
  * and autofill suggestions are off so the value is not learned by the keyboard.
  */
 export function SecretField({ label, style, ...props }: Props) {
-  const theme = useTheme();
+  const { colors, type } = useAppTheme();
   const [revealed, setRevealed] = useState(false);
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
-      <View style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
+      <Text style={[type.meta, { color: colors.muted }]}>{label}</Text>
+      <View style={[styles.row, { backgroundColor: colors.paper }]}>
         <TextInput
           {...props}
           accessibilityLabel={label}
@@ -32,8 +32,8 @@ export function SecretField({ label, style, ...props }: Props) {
           autoComplete="off"
           importantForAutofill="no"
           textContentType="none"
-          style={[styles.input, { color: theme.text }, style]}
-          placeholderTextColor={theme.textSecondary}
+          style={[styles.input, type.body, { color: colors.ink }, style]}
+          placeholderTextColor={colors.placeholder}
         />
         <Pressable
           accessibilityRole="button"
@@ -41,7 +41,7 @@ export function SecretField({ label, style, ...props }: Props) {
           onPress={() => setRevealed((r) => !r)}
           hitSlop={8}
           style={styles.toggle}>
-          <Text style={{ color: theme.textSecondary }}>{revealed ? 'Hide' : 'Show'}</Text>
+          <Text style={[type.ui, { color: colors.accent }]}>{revealed ? 'Hide' : 'Show'}</Text>
         </Pressable>
       </View>
     </View>
@@ -49,14 +49,14 @@ export function SecretField({ label, style, ...props }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: Spacing.one },
-  label: { fontSize: 13 },
+  wrap: { gap: space.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 10,
-    paddingHorizontal: Spacing.three,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
+    minHeight: hitTarget,
   },
-  input: { flex: 1, paddingVertical: 12, fontSize: 16, fontFamily: Fonts?.mono },
-  toggle: { paddingLeft: Spacing.two, paddingVertical: Spacing.two },
+  input: { flex: 1, paddingVertical: space.md, fontFamily: fonts.mono },
+  toggle: { paddingLeft: space.sm, paddingVertical: space.sm },
 });

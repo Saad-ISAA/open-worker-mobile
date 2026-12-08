@@ -18,13 +18,15 @@ import {
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Fonts } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useAppTheme } from '@/theme/theme-provider';
+import { fonts } from '@/theme/tokens';
 
 type Row = { host: string; check: string; result: string; pass: boolean | null };
 
 const HOSTS = (process.env.EXPO_PUBLIC_SPIKE_HOSTS ?? '').split(',').filter(Boolean);
 const TOKEN = process.env.EXPO_PUBLIC_SPIKE_TOKEN ?? '';
+// Plain addresses probed with fetch only (for transport-security checks), e.g. http://example.com.
+const PROBES = (process.env.EXPO_PUBLIC_SPIKE_PROBES ?? '').split(',').filter(Boolean);
 
 // React Native's WebSocket takes a non-standard third argument with headers.
 type RNWebSocketCtor = new (
@@ -140,21 +142,40 @@ async function runHost(host: string, push: (row: Row) => void) {
 }
 
 export default function DevSpike() {
-  const theme = useTheme();
+  const { colors: c } = useAppTheme();
+  const theme = {
+    background: c.canvas,
+    text: c.ink,
+    textSecondary: c.muted,
+    backgroundSelected: c.line,
+  };
   const [rows, setRows] = useState<Row[]>([]);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    if (!__DEV__ || !TOKEN || HOSTS.length === 0) return;
+    if (!__DEV__ || ((!TOKEN || HOSTS.length === 0) && PROBES.length === 0)) return;
     let cancelled = false;
     (async () => {
-      for (const host of HOSTS) {
+      for (const host of TOKEN ? HOSTS : []) {
         await runHost(host, (row) => {
           if (cancelled) return;
           // One line per check in the Metro log, for the record. Never the token.
           console.log(`[spike] ${row.host} | ${row.check} | ${row.result}`);
           setRows((r) => [...r, row]);
         });
+      }
+      for (const probe of PROBES) {
+        let result: string;
+        try {
+          const res = await fetch(probe);
+          result = `HTTP ${res.status}`;
+        } catch (e) {
+          result = `failed: ${String((e as Error).message)}`;
+        }
+        if (cancelled) return;
+        const row = { host: probe, check: 'fetch (transport security)', result, pass: null };
+        console.log(`[spike] ${row.host} | ${row.check} | ${row.result}`);
+        setRows((r) => [...r, row]);
       }
       if (!cancelled) {
         console.log('[spike] done');
@@ -194,5 +215,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '600', marginBottom: 8 },
   row: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 6, gap: 2 },
   meta: { fontSize: 12 },
-  mono: { fontFamily: Fonts?.mono, fontSize: 12 },
+  mono: { fontFamily: fonts.mono, fontSize: 12 },
 });
