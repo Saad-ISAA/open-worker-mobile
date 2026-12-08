@@ -1,7 +1,7 @@
-import type { Item } from '@openworker-mobile/protocol';
+import type { Attachment, Item } from '@openworker-mobile/protocol';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,13 @@ import { Markdown } from '@/components/markdown';
 import { AppText, Banner } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
+import {
+  pickFiles,
+  pickPhotos,
+  takePhoto,
+  type Picked,
+} from '@/features/session/attachment-picker';
+import { MAX_ATTACHMENTS, rejectReason } from '@/features/session/attachments';
 import { ModeSheet } from '@/features/session/mode-sheet';
 import { ModelSheet } from '@/features/session/model-sheet';
 import { isCautionMode, modeLabel } from '@/features/session/modes';
@@ -101,6 +108,7 @@ export default function SessionScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
+  const [attached, setAttached] = useState<Attachment[]>([]);
   const [pickerQuery, setPickerQuery] = useState('');
   const [skills, setSkills] = useState<SessionSkill[]>([]);
   const [skillsLoading, setSkillsLoading] = useState(false);
@@ -177,7 +185,7 @@ export default function SessionScreen() {
     }, [params.id]),
   );
 
-  const canSend = (!!draft.trim() || !!pinnedSkill) && live;
+  const canSend = (!!draft.trim() || !!pinnedSkill || attached.length > 0) && live;
   const headerStatus: { label: string; tone: 'ok' | 'warn' | 'faint' } | null = state.running
     ? { label: 'Working', tone: 'ok' }
     : status === 'connecting' || status === 'reconnecting'
@@ -186,10 +194,42 @@ export default function SessionScreen() {
 
   const submit = () => {
     stick.current = true;
-    if (send(draft, pinnedSkill ?? undefined)) {
+    if (send(draft, pinnedSkill ?? undefined, attached)) {
       setDraft('');
       setPinnedSkill(null);
+      setAttached([]);
     }
+  };
+
+  const addPicked = (picked: Picked[]) => {
+    let next = attached;
+    const problems: string[] = [];
+    for (const p of picked) {
+      if ('error' in p) {
+        problems.push(p.error);
+        continue;
+      }
+      const why = rejectReason(next, p.attachment);
+      if (why) problems.push(why);
+      else next = [...next, p.attachment];
+    }
+    setAttached(next);
+    if (problems.length) Alert.alert('Some files weren’t attached', problems.join('\n'));
+  };
+
+  const attach = () => {
+    const room = MAX_ATTACHMENTS - attached.length;
+    if (room <= 0) {
+      Alert.alert('Attachments', `You can attach up to ${MAX_ATTACHMENTS} files.`);
+      return;
+    }
+    const run = (f: () => Promise<Picked[]>) => () => void f().then(addPicked);
+    Alert.alert('Attach', undefined, [
+      { text: 'Photo library', onPress: run(() => pickPhotos(room)) },
+      { text: 'Take a photo', onPress: run(takePhoto) },
+      { text: 'File', onPress: run(pickFiles) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   // Typing "/" at the start opens the skills picker, like the desktop's "/" menu.
@@ -361,6 +401,32 @@ export default function SessionScreen() {
               ) : null}
             </View>
           ) : null}
+          {attached.length ? (
+            <View style={styles.chipRow}>
+              {attached.map((a, i) => (
+                <Pressable
+                  key={`${i}-${a.name}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${a.name}. Remove attachment`}
+                  onPress={() => setAttached((list) => list.filter((_, j) => j !== i))}
+                  style={[
+                    styles.chip,
+                    styles.modelChip,
+                    { backgroundColor: colors.paper, borderColor: colors.line },
+                  ]}>
+                  <Icon
+                    name={a.kind === 'image' ? 'photo' : 'file'}
+                    size={12}
+                    color={colors.muted}
+                  />
+                  <AppText variant="meta" tone="muted" numberOfLines={1} style={styles.attachName}>
+                    {a.name}
+                  </AppText>
+                  <Icon name="close" size={10} color={colors.faint} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           <TextInput
             value={draft}
             onChangeText={onDraftChange}
@@ -373,6 +439,17 @@ export default function SessionScreen() {
             style={[styles.input, type.body, { color: colors.ink }]}
           />
           <View style={styles.composerBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Attach photos or files"
+              onPress={attach}
+              disabled={state.running}
+              style={({ pressed }) => [
+                styles.barButton,
+                pressed && { backgroundColor: colors.chromePressed },
+              ]}>
+              <Icon name="add" size={18} color={colors.muted} />
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Use a skill"
@@ -495,6 +572,7 @@ const styles = StyleSheet.create({
     gap: space.xs + 2,
     paddingHorizontal: space.xs,
   },
+  attachName: { maxWidth: 150 },
   modelChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   chip: {
     height: 28,

@@ -15,6 +15,7 @@ import {
   transcriptReducer,
   userMessage,
   type ApprovalDecision,
+  type Attachment,
   type ClientFrame,
   type InboxItemKind,
   type Item,
@@ -123,12 +124,16 @@ export function useSession({
 
   /** Sends a message; a pinned skill alone (no text) is sendable, as on the desktop. */
   const send = useCallback(
-    (text: string, skill?: string) => {
+    (text: string, skill?: string, attachments?: Attachment[]) => {
       const t = text.trim();
-      if (!t && !skill) return false;
+      if (!t && !skill && !attachments?.length) return false;
       // Show what the person would see on the desktop: "/skill text".
-      dispatch({ type: 'local_user', text: skill ? `/${skill}${t ? ` ${t}` : ''}` : t });
-      return sendFrame(userMessage(t, { skill }));
+      dispatch({
+        type: 'local_user',
+        text: skill ? `/${skill}${t ? ` ${t}` : ''}` : t,
+        ...(attachments?.length ? { attachments } : {}),
+      });
+      return sendFrame(userMessage(t, { skill, attachments }));
     },
     [sendFrame],
   );
