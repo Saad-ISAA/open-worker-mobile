@@ -17,7 +17,7 @@ lot; the Docker image or a local install from the OpenWorker repository both wor
 
 ```sh
 npm install
-npx expo run:ios        # or: npx expo run:android
+npm run ios             # or: npm run android
 ```
 
 ## Making a change

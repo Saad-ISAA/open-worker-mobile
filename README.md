@@ -72,8 +72,8 @@ native modules, so it runs as a development build rather than in Expo Go.
 
 ```sh
 npm install
-npx expo run:ios       # build and open in the iOS simulator
-npx expo run:android   # build and open in an Android emulator or device
+npm run ios            # build and open in the iOS simulator
+npm run android        # build and open in an Android emulator or device
 npm start              # Metro only, for an already installed development build
 ```
 
