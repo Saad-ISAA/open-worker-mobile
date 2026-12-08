@@ -24,15 +24,21 @@ needs installing on the server, and nothing is sent anywhere but your server.
   temporary folder or a recent project folder.
 - **Live sessions.** Replies stream in as they are written. Each turn's tool calls fold into one
   "N steps" line, as on the desktop, and the raw call and result are one tap away.
-- **Approvals and questions.** Allow or deny a tool call, answer questions, and review plans,
-  folder requests and other prompts, right in the session.
+- **The composer.** Attach photos, PDFs and text files; run a skill with `/`; switch the model;
+  and choose how much the coworker may do on its own (Discuss, Ask for approval, Auto-approve,
+  Bypass approvals), including sending approvals to the Inbox while you're away.
+- **Approvals, questions and plans.** Allow or deny a tool call with its full arguments and risk
+  notes; answer questions with options, multi-select or your own words, step by step for grouped
+  questions; approve a plan, approve and run it, or send it back with feedback.
 - **Inbox.** Everything waiting for you across sessions you are not watching, filterable by kind.
 - **Files.** Open what a coworker made: Markdown, web pages, PDFs, images, CSV and code. Share
   them to other apps. Word, Excel and PowerPoint files can't be read over the server's API yet,
   so the app can ask the coworker for a PDF copy.
-- **Skills.** Type `/` or tap the skills button to run a skill.
 - **Automations.** See, pause and resume scheduled tasks, run one now, read past runs, and create
-  or edit simple daily, weekday or weekend schedules.
+  or edit simple daily, weekday or weekend schedules. A toast tells you when a scheduled run
+  starts.
+- **Agent browser.** See the page a coworker has open in the server's browser, take a fresh
+  screenshot, or close it.
 - **Models and keys.** Set up providers, API keys and the default model on the server.
 - **Several servers.** Switch between servers from the home screen.
 - Light and dark mode, Dynamic Type, VoiceOver and TalkBack labels.
