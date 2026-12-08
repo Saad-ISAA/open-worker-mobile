@@ -24,6 +24,8 @@ const ICONS = {
   key: { ios: 'key', android: 'key' },
   info: { ios: 'info.circle', android: 'info' },
   globe: { ios: 'globe', android: 'language' },
+  photo: { ios: 'photo', android: 'image' },
+  clock: { ios: 'clock', android: 'schedule' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

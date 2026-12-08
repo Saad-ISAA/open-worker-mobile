@@ -3,6 +3,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect, useMemo } from 'react';
 
 import { listAutomations } from '@/features/automations/api';
+import { RunStartedToast } from '@/features/servers/run-started-toast';
 import { useActiveServer } from '@/features/servers/active-server';
 import { listSessions } from '@/features/sessions/api';
 import { waitingCount } from '@/features/sessions/list-model';
@@ -32,31 +33,36 @@ export default function TabsLayout() {
   if (active.status === 'none') return <Redirect href="/connect" />;
 
   return (
-    <NativeTabs
-      backgroundColor={colors.chrome}
-      indicatorColor={colors.accentSoft}
-      tintColor={colors.accent}
-      labelStyle={{ selected: { color: colors.accent } }}>
-      <NativeTabs.Trigger name="sessions">
-        <NativeTabs.Trigger.Label>Sessions</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right" md="forum" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="inbox">
-        <NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
-        {waiting > 0 ? (
-          <NativeTabs.Trigger.Badge>{String(waiting)}</NativeTabs.Trigger.Badge>
-        ) : null}
-        <NativeTabs.Trigger.Icon sf="tray" md="inbox" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="automations">
-        <NativeTabs.Trigger.Label>Automations</NativeTabs.Trigger.Label>
-        {unseen > 0 ? <NativeTabs.Trigger.Badge>{String(unseen)}</NativeTabs.Trigger.Badge> : null}
-        <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="schedule" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="more">
-        <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="ellipsis.circle" md="more_horiz" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <>
+      <NativeTabs
+        backgroundColor={colors.chrome}
+        indicatorColor={colors.accentSoft}
+        tintColor={colors.accent}
+        labelStyle={{ selected: { color: colors.accent } }}>
+        <NativeTabs.Trigger name="sessions">
+          <NativeTabs.Trigger.Label>Sessions</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right" md="forum" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="inbox">
+          <NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
+          {waiting > 0 ? (
+            <NativeTabs.Trigger.Badge>{String(waiting)}</NativeTabs.Trigger.Badge>
+          ) : null}
+          <NativeTabs.Trigger.Icon sf="tray" md="inbox" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="automations">
+          <NativeTabs.Trigger.Label>Automations</NativeTabs.Trigger.Label>
+          {unseen > 0 ? (
+            <NativeTabs.Trigger.Badge>{String(unseen)}</NativeTabs.Trigger.Badge>
+          ) : null}
+          <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="schedule" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="more">
+          <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="ellipsis.circle" md="more_horiz" />
+        </NativeTabs.Trigger>
+      </NativeTabs>
+      <RunStartedToast />
+    </>
   );
 }
