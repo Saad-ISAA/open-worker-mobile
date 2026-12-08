@@ -7,6 +7,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
   type StyleProp,
@@ -497,3 +498,29 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
 });
+
+/** An on/off switch in the desktop's colors: accent when on, a gray track when off. */
+export function Toggle({
+  value,
+  onValueChange,
+  accessibilityLabel,
+  disabled,
+}: {
+  value: boolean;
+  onValueChange: (on: boolean) => void;
+  accessibilityLabel: string;
+  disabled?: boolean;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <Switch
+      value={value}
+      onValueChange={onValueChange}
+      accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
+      trackColor={{ true: colors.accent, false: colors.lineStrong }}
+      thumbColor="#ffffff"
+      ios_backgroundColor={colors.lineStrong}
+    />
+  );
+}

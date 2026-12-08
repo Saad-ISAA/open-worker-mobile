@@ -1,9 +1,18 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Switch, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { TabHeader } from '@/components/tab-header';
-import { AppText, Badge, Banner, Button, EmptyState, ErrorState, Skeleton } from '@/components/ui';
+import {
+  AppText,
+  Badge,
+  Banner,
+  Button,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  Toggle,
+} from '@/components/ui';
 import {
   formatWhen,
   listAutomations,
@@ -54,7 +63,7 @@ function AutomationRow({ task, onToggle }: { task: Automation; onToggle: (on: bo
           ) : null}
         </View>
       </View>
-      <Switch
+      <Toggle
         value={task.enabled}
         onValueChange={onToggle}
         accessibilityLabel={task.enabled ? `Pause ${task.title}` : `Resume ${task.title}`}

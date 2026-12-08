@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavTheme } from 'expo-router';
 
 import { ActiveServerProvider } from '@/features/servers/active-server';
@@ -18,7 +19,13 @@ function NavigationTheme({ children }: { children: React.ReactNode }) {
       notification: colors.danger,
     },
   };
-  return <ThemeProvider value={value}>{children}</ThemeProvider>;
+  return (
+    <ThemeProvider value={value}>
+      {/* Follows the in-app appearance, which can differ from the system's. */}
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      {children}
+    </ThemeProvider>
+  );
 }
 
 export default function RootLayout() {

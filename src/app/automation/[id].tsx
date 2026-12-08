@@ -6,7 +6,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   View,
 } from 'react-native';
 
@@ -21,6 +20,7 @@ import {
   ListRow,
   Section,
   Skeleton,
+  Toggle,
 } from '@/components/ui';
 import {
   AutomationGoneError,
@@ -232,7 +232,7 @@ export default function AutomationDetailScreen() {
             {'\n'}
             {task.schedule}
           </AppText>
-          <Switch
+          <Toggle
             value={task.enabled}
             onValueChange={(on) => act(() => setEnabled(client, task.id, on))}
             accessibilityLabel={task.enabled ? 'Pause' : 'Resume'}

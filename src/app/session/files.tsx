@@ -106,7 +106,8 @@ export default function SessionFilesScreen() {
     const office = files.filter(isOffice);
     const out: FileSection[] = [];
     if (inApp.length) out.push({ key: 'app', title: 'Opens in the app', data: inApp });
-    if (office.length) out.push({ key: 'office', title: 'Word, Excel and PowerPoint', data: office });
+    if (office.length)
+      out.push({ key: 'office', title: 'Word, Excel and PowerPoint', data: office });
     return out;
   }, [data]);
   const office = sections.find((s) => s.key === 'office')?.data ?? [];
@@ -147,8 +148,8 @@ export default function SessionFilesScreen() {
               These don’t open on the phone yet
             </AppText>
             <AppText variant="meta" tone="muted">
-              The server can’t send Office files to the app. The coworker can save PDF copies,
-              which open here. This puts the request in your message box to review.
+              The server can’t send Office files to the app. The coworker can save PDF copies, which
+              open here. This puts the request in your message box to review.
             </AppText>
             <Button title="Ask for PDF copies" onPress={askForPdfs} />
           </View>
