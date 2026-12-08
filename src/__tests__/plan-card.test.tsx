@@ -84,6 +84,7 @@ describe('PlanCardBody', () => {
     );
     expect(screen.getByText('Run')).toBeTruthy();
     expect(screen.queryByText(/these exact steps/)).toBeNull();
+    expect(screen.getByText(/not\s+limited to the steps/)).toBeTruthy();
     expect(screen.getByText('Approve & run')).toBeTruthy();
   });
 

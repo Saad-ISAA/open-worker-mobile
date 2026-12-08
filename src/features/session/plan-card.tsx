@@ -94,7 +94,12 @@ export function PlanCardBody({
               Approving lets these exact steps run without a card, for this request only. Anything
               else is still reviewed, and safety checks still ask you.
             </AppText>
-          ) : null}
+          ) : (
+            <AppText variant="meta" tone="warn">
+              Approve &amp; run switches the whole session to Bypass approvals: the coworker is not
+              limited to the steps listed above.
+            </AppText>
+          )}
         </View>
       ) : null}
 
