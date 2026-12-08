@@ -11,9 +11,20 @@ import {
 } from '@openworker-mobile/protocol';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { AppText, Banner, Button, Chip, EmptyState, ErrorState, Skeleton } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import {
+  AppText,
+  Badge,
+  Banner,
+  Button,
+  Chip,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  type BadgeTone,
+} from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
 import { describeError } from '@/features/session/use-session';
@@ -40,6 +51,16 @@ function matches(filter: Filter, kind: InboxItemKind): boolean {
   return kind !== 'approval' && kind !== 'question';
 }
 
+const KIND_BADGE: Record<InboxItemKind, { label: string; tone: BadgeTone }> = {
+  approval: { label: 'Approval', tone: 'warn' },
+  question: { label: 'Question', tone: 'accent' },
+  plan: { label: 'Plan', tone: 'teal' },
+  directory: { label: 'Folder access', tone: 'warn' },
+  tool: { label: 'Tool request', tone: 'warn' },
+  connector: { label: 'Connector', tone: 'teal' },
+  notification: { label: 'Notice', tone: 'neutral' },
+};
+
 function InboxRow({
   row,
   onResolve,
@@ -64,27 +85,36 @@ function InboxRow({
   return (
     <View style={[styles.row, { borderColor: colors.line, backgroundColor: colors.panel }]}>
       <View style={styles.rowHead}>
-        <Button
-          title={
-            row.session_exists === false
-              ? 'Session unavailable'
-              : row.session_title || 'Open session'
-          }
-          variant="plain"
-          disabled={row.session_exists === false}
-          accessibilityHint="Opens the session this prompt came from"
-          onPress={() =>
-            router.push({
-              pathname: '/session/[id]',
-              params: { id: row.session_id, title: row.session_title ?? '' },
-            })
-          }
-          style={styles.sessionChip}
-        />
+        <Badge {...(KIND_BADGE[row.kind] ?? KIND_BADGE.notification)} />
+        <View style={styles.flex} />
         <AppText variant="meta" tone="faint">
           {compactAge(row.created_at)}
         </AppText>
       </View>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={
+          row.session_exists === false
+            ? 'Session unavailable'
+            : `Open session ${row.session_title || ''}`.trim()
+        }
+        accessibilityHint="Opens the session this prompt came from"
+        disabled={row.session_exists === false}
+        onPress={() =>
+          router.push({
+            pathname: '/session/[id]',
+            params: { id: row.session_id, title: row.session_title ?? '' },
+          })
+        }
+        hitSlop={6}
+        style={styles.sessionLink}>
+        <AppText variant="meta" tone="muted" numberOfLines={1} style={styles.flexShrink}>
+          {row.session_exists === false ? 'Session unavailable' : row.session_title || 'Session'}
+        </AppText>
+        {row.session_exists === false ? null : (
+          <Icon name="chevronRight" size={11} color={colors.faint} />
+        )}
+      </Pressable>
       {item ? (
         <TranscriptItem item={item} index={0} isLast={false} actionable actions={actions} />
       ) : (
@@ -168,7 +198,7 @@ export default function InboxScreen() {
 
   return (
     <FlatList
-      style={{ backgroundColor: colors.canvas }}
+      style={{ backgroundColor: colors.chrome }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.page}
       data={rows}
@@ -211,18 +241,23 @@ const styles = StyleSheet.create({
   skeletons: { paddingTop: 140 },
   header: { gap: space.md },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  flex: { flex: 1 },
+  flexShrink: { flexShrink: 1 },
   row: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.lg,
-    padding: space.sm,
+    paddingVertical: space.md,
+    paddingHorizontal: space.sm,
     gap: space.xs,
   },
-  rowHead: {
+  rowHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm },
+  sessionLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingRight: space.sm,
+    gap: space.xs,
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.sm,
+    minHeight: 28,
   },
-  sessionChip: { alignSelf: 'flex-start', minHeight: 32, paddingHorizontal: space.sm },
   notice: { gap: space.sm, padding: space.sm },
 });

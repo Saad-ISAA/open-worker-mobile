@@ -50,3 +50,20 @@ export function takeRunToFinalize(
   launches.set(sessionId, { ...l, run: undefined });
   return l.run;
 }
+
+const drafts = new Map<string, string>();
+
+/**
+ * Text another screen wants in this session's composer (for example "make PDF copies"
+ * from the Files screen). It is only placed in the box; the person reviews and sends it.
+ */
+export function offerDraft(sessionId: string, text: string): void {
+  drafts.set(sessionId, text);
+}
+
+/** Returns the offered draft once. */
+export function takeDraft(sessionId: string): string | undefined {
+  const d = drafts.get(sessionId);
+  drafts.delete(sessionId);
+  return d;
+}

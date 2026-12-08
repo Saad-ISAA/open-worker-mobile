@@ -1,6 +1,6 @@
 import type { Item } from '@openworker-mobile/protocol';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -21,6 +21,7 @@ import { TranscriptItem, type CardActions } from '@/features/session/transcript-
 import { finalizeRun } from '@/features/automations/api';
 import {
   launchFor,
+  takeDraft,
   takePendingPrompt,
   takeRunToFinalize,
 } from '@/features/session/created-sessions';
@@ -160,6 +161,14 @@ export default function SessionScreen() {
         : status === 'token_rejected'
           ? { tone: 'danger' as const, title: 'The server rejected the token' }
           : null;
+
+  // Another screen (Files) may hand over text for the message box; it is never sent here.
+  useFocusEffect(
+    useCallback(() => {
+      const offered = takeDraft(params.id);
+      if (offered) setDraft((d) => (d.trim() ? `${d}\n\n${offered}` : offered));
+    }, [params.id]),
+  );
 
   const canSend = (!!draft.trim() || !!pinnedSkill) && live;
   const headerStatus: { label: string; tone: 'ok' | 'warn' | 'faint' } | null = state.running
