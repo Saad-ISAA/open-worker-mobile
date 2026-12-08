@@ -23,6 +23,11 @@ const HTML_CSP =
 
 const MAX_TABLE_ROWS = 500;
 
+/** A folder entry must be a single plain name: never a path or a dot segment. */
+function isPlainName(name: string): boolean {
+  return !!name && name !== '.' && name !== '..' && !/[/\\]/.test(name);
+}
+
 function CsvTable({ text }: { text: string }) {
   const { colors, type } = useAppTheme();
   const lines = text.split(/\r?\n/).filter((l) => l.length > 0);
@@ -67,19 +72,21 @@ function Body({
   if (content.kind === 'folder' && 'entries' in content)
     return (
       <Section>
-        {content.entries.map((e, i) => (
-          <ListRow
-            key={e.name}
-            title={e.dir ? `${e.name}/` : e.name}
-            last={i === content.entries.length - 1}
-            onPress={() =>
-              router.push({
-                pathname: '/session/file',
-                params: { id, path: `${path}/${e.name}`, name: e.name },
-              })
-            }
-          />
-        ))}
+        {content.entries
+          .filter((e) => isPlainName(e.name))
+          .map((e, i) => (
+            <ListRow
+              key={e.name}
+              title={e.dir ? `${e.name}/` : e.name}
+              last={i === content.entries.length - 1}
+              onPress={() =>
+                router.push({
+                  pathname: '/session/file',
+                  params: { id, path: `${path}/${e.name}`, name: e.name },
+                })
+              }
+            />
+          ))}
       </Section>
     );
   if (content.kind === 'office')
@@ -102,11 +109,21 @@ function Body({
       );
     if (content.kind === 'pdf')
       return Platform.OS === 'ios' ? (
-        <WebView
-          source={{ uri: content.data_url }}
-          style={styles.web}
-          originWhitelist={['data:*']}
-        />
+        content.data_url.startsWith('data:application/pdf;base64,') ? (
+          <WebView
+            source={{ uri: content.data_url }}
+            style={styles.web}
+            originWhitelist={['data:application/pdf*']}
+            javaScriptEnabled={false}
+            allowFileAccess={false}
+            setSupportMultipleWindows={false}
+            incognito
+            // Only the PDF itself; nothing it links to.
+            onShouldStartLoadWithRequest={(req) => req.url === content.data_url}
+          />
+        ) : (
+          <Banner tone="danger" title="This file isn't a PDF" body="It can still be shared." />
+        )
       ) : (
         <Banner tone="accent" title="PDF" body="Use Share to open it in a PDF viewer." />
       );
@@ -144,13 +161,12 @@ function Body({
     return (
       <WebView
         style={styles.web}
-        originWhitelist={['about:*']}
+        originWhitelist={['about:blank']}
         source={{ html: HTML_CSP + content.content }}
         javaScriptEnabled
         // Never navigate away from the file itself.
-        onShouldStartLoadWithRequest={(req) =>
-          req.url === 'about:blank' || req.url.startsWith('about:')
-        }
+        onShouldStartLoadWithRequest={(req) => req.url === 'about:blank'}
+        incognito
         allowFileAccess={false}
         setSupportMultipleWindows={false}
       />

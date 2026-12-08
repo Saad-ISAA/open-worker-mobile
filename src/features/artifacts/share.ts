@@ -3,9 +3,13 @@ import * as Sharing from 'expo-sharing';
 
 import type { ArtifactContent } from './api';
 
-/** A file name that is safe on the phone's file system. */
-function safeName(name: string): string {
-  return name.replace(/[/\\?%*:|"<>]/g, '_').slice(0, 120) || 'file';
+/** A plain file name for the phone's cache: no separators, no leading dots, no dot segments. */
+export function safeName(name: string): string {
+  const n = name
+    .replace(/[^A-Za-z0-9._ -]/g, '_')
+    .replace(/^[.\s]+/, '')
+    .slice(0, 120);
+  return n && n !== '.' && n !== '..' ? n : 'file';
 }
 
 /**
@@ -17,6 +21,8 @@ export async function shareArtifact(name: string, content: ArtifactContent): Pro
   if (!content.ok || !(await Sharing.isAvailableAsync()))
     throw new Error('Sharing is not available');
   const file = new File(Paths.cache, safeName(name));
+  // Belt and braces: the file must sit directly in the app's cache folder.
+  if (!file.uri.startsWith(Paths.cache.uri)) throw new Error('Invalid file name');
   if (file.exists) file.delete();
   file.create();
   if ('data_url' in content) {
