@@ -8,16 +8,15 @@ import {
   type ApprovalDecision,
   type ClientFrame,
   type Item,
-  type QuestionOption,
 } from '@openworker-mobile/protocol';
-import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Markdown } from '@/components/markdown';
-import { AppText, Badge, Button, Chip } from '@/components/ui';
+import { AppText, Badge, Button } from '@/components/ui';
 import { useAppTheme } from '@/theme/theme-provider';
 
 import { ArgsBlock, RiskFacts } from './approval-parts';
+import { QuestionCardBody } from './question-card';
 import { StepLine, ThinkingBlock } from './turn-group';
 import { hitTarget, radius, space } from '@/theme/tokens';
 
@@ -73,10 +72,6 @@ function Resolved({ text }: { text: string }) {
   );
 }
 
-function optionLabel(o: QuestionOption): string {
-  return typeof o === 'string' ? o : o.label;
-}
-
 function QuestionCard({
   item,
   index,
@@ -88,49 +83,13 @@ function QuestionCard({
   actions: CardActions;
   actionable: boolean;
 }) {
-  const { colors, type } = useAppTheme();
-  const [text, setText] = useState('');
   return (
     <Card title="Question">
-      <AppText>{item.question}</AppText>
-      {item.resolved ? (
-        <Resolved text={item.resolved} />
-      ) : !actionable ? (
-        <Stale />
-      ) : (
-        <>
-          <View style={styles.wrap}>
-            {(item.options ?? []).map((o) => (
-              <Chip
-                key={optionLabel(o)}
-                label={optionLabel(o)}
-                onPress={() => actions.answer(index, optionLabel(o))}
-              />
-            ))}
-          </View>
-          {item.allow_text !== false ? (
-            <View style={styles.answerRow}>
-              <TextInput
-                value={text}
-                onChangeText={setText}
-                placeholder="Type an answer"
-                placeholderTextColor={colors.placeholder}
-                accessibilityLabel="Answer"
-                style={[
-                  styles.answerInput,
-                  type.ui,
-                  { backgroundColor: colors.paper, color: colors.ink },
-                ]}
-              />
-              <Button
-                title="Send"
-                onPress={() => text.trim() && actions.answer(index, text.trim())}
-                disabled={!text.trim()}
-              />
-            </View>
-          ) : null}
-        </>
-      )}
+      <QuestionCardBody
+        item={item}
+        actionable={actionable}
+        onAnswer={(answer) => actions.answer(index, answer)}
+      />
     </Card>
   );
 }
