@@ -11,7 +11,9 @@ import { Markdown } from '@/components/markdown';
 import { AppText, Banner } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
+import { ModeSheet } from '@/features/session/mode-sheet';
 import { ModelSheet } from '@/features/session/model-sheet';
+import { canonicalMode, modeLabel } from '@/features/session/modes';
 import { ThinkingBlock, TurnGroup } from '@/features/session/turn-group';
 import { isNearBottom } from '@/features/session/stick-to-bottom';
 import { groupTranscript, type Indexed, type TurnItem } from '@/features/session/turns';
@@ -29,12 +31,6 @@ import { useAppTheme } from '@/theme/theme-provider';
 import { fonts, hitTarget, radius, space } from '@/theme/tokens';
 
 /** The session mode as the desktop's composer names it. */
-function modeLabel(mode: string | undefined): string {
-  if (mode === 'auto') return 'Runs without asking';
-  if (mode === 'plan') return 'Plan first';
-  if (mode === 'interactive') return 'Asks first';
-  return mode ?? '';
-}
 
 const CARD_KINDS = new Set<Item['kind']>([
   'approval',
@@ -68,6 +64,7 @@ export default function SessionScreen() {
     stop,
     retry,
     setModel,
+    setMode,
     answerApproval,
     answerQuestion,
     answerCard,
@@ -103,6 +100,7 @@ export default function SessionScreen() {
   const [pinnedSkill, setPinnedSkill] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
   const [skills, setSkills] = useState<SessionSkill[]>([]);
   const [skillsLoading, setSkillsLoading] = useState(false);
@@ -387,9 +385,26 @@ export default function SessionScreen() {
                 /
               </AppText>
             </Pressable>
-            <AppText variant="label" tone="faint" style={styles.mode} numberOfLines={1}>
-              {modeLabel(state.facts.mode)}
-            </AppText>
+            {state.facts.mode ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Permissions: ${modeLabel(state.facts.mode)}. Change`}
+                disabled={state.running}
+                onPress={() => setModeOpen(true)}
+                hitSlop={8}
+                style={styles.modeButton}>
+                <AppText
+                  variant="label"
+                  tone={canonicalMode(state.facts.mode) === 'bypass-approvals' ? 'warn' : 'faint'}
+                  style={styles.mode}
+                  numberOfLines={1}>
+                  {modeLabel(state.facts.mode)}
+                </AppText>
+                {!state.running ? <Icon name="chevronDown" size={10} color={colors.faint} /> : null}
+              </Pressable>
+            ) : (
+              <View style={styles.modeButton} />
+            )}
             {state.running ? (
               <Pressable
                 accessibilityRole="button"
@@ -435,6 +450,12 @@ export default function SessionScreen() {
         current={state.facts.model}
         onPick={(model) => setModel(model)}
         onClose={() => setModelOpen(false)}
+      />
+      <ModeSheet
+        visible={modeOpen}
+        current={state.facts.mode}
+        onPick={(mode) => setMode(mode)}
+        onClose={() => setModeOpen(false)}
       />
     </AvoidKeyboard>
   );
@@ -501,7 +522,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   slash: { fontFamily: fonts.mono, fontSize: 18 },
-  mode: { flex: 1, textAlign: 'right', paddingRight: space.xs },
+  modeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: space.xs,
+    paddingRight: space.xs,
+  },
+  mode: { textAlign: 'right', flexShrink: 1 },
   sendButton: {
     width: 40,
     height: 40,

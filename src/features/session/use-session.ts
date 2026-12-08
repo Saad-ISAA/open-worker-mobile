@@ -10,6 +10,7 @@ import {
   interruptMessage,
   questionResponseMessage,
   retryMessage,
+  setModeMessage,
   setModelMessage,
   transcriptReducer,
   userMessage,
@@ -18,6 +19,7 @@ import {
   type InboxItemKind,
   type Item,
   type OpenWorkerClient,
+  type SelectableMode,
   type SocketStatus,
 } from '@openworker-mobile/protocol';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
@@ -133,6 +135,11 @@ export function useSession({
   const retry = useCallback(() => sendFrame(retryMessage()), [sendFrame]);
   /** Switch the session's model; the server confirms with `model_changed`. */
   const setModel = useCallback((model: string) => sendFrame(setModelMessage(model)), [sendFrame]);
+  /** Switch the permission mode; the server confirms with a mode notice. */
+  const setMode = useCallback(
+    (mode: SelectableMode) => sendFrame(setModeMessage(mode)),
+    [sendFrame],
+  );
 
   const stateRef = useRef(state);
   useEffect(() => {
@@ -208,6 +215,7 @@ export function useSession({
     stop,
     retry,
     setModel,
+    setMode,
     answerApproval,
     answerQuestion,
     answerCard,
