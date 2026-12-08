@@ -224,12 +224,18 @@ export default function SessionScreen() {
       return;
     }
     const run = (f: () => Promise<Picked[]>) => () => void f().then(addPicked);
-    Alert.alert('Attach', undefined, [
-      { text: 'Photo library', onPress: run(() => pickPhotos(room)) },
-      { text: 'Take a photo', onPress: run(takePhoto) },
-      { text: 'File', onPress: run(pickFiles) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    Alert.alert(
+      'Attach',
+      undefined,
+      [
+        { text: 'Photo library', onPress: run(() => pickPhotos(room)) },
+        { text: 'Take a photo', onPress: run(takePhoto) },
+        { text: 'File', onPress: run(pickFiles) },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+      // Android dialogs show three buttons at most, so Cancel is a tap outside or Back there.
+      { cancelable: true },
+    );
   };
 
   // Typing "/" at the start opens the skills picker, like the desktop's "/" menu.
