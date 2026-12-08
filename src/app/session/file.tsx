@@ -18,6 +18,12 @@ import { fonts, radius, space } from '@/theme/tokens';
  * Agent-written HTML is untrusted: scripts may run, but nothing may load from the network
  * and the page may not navigate (the desktop's sandbox policy).
  */
+/**
+ * Both web views below use originWhitelist ['*'] on purpose: react-native-webview hands a URL
+ * that is outside the whitelist to the system (Safari) without asking
+ * onShouldStartLoadWithRequest, which would let a page send data out by navigating. With
+ * '*', every request reaches the handler, which allows only the file itself.
+ */
 const HTML_CSP =
   "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:\">";
 
@@ -113,7 +119,7 @@ function Body({
           <WebView
             source={{ uri: content.data_url }}
             style={styles.web}
-            originWhitelist={['data:application/pdf*']}
+            originWhitelist={['*']}
             javaScriptEnabled={false}
             allowFileAccess={false}
             setSupportMultipleWindows={false}
@@ -161,7 +167,7 @@ function Body({
     return (
       <WebView
         style={styles.web}
-        originWhitelist={['about:blank']}
+        originWhitelist={['*']}
         source={{ html: HTML_CSP + content.content }}
         javaScriptEnabled
         // Never navigate away from the file itself.
