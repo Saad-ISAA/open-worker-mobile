@@ -14,6 +14,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { TabHeader } from '@/components/tab-header';
 import {
   AppText,
   Badge,
@@ -184,61 +185,72 @@ export default function InboxScreen() {
     [client, refresh],
   );
 
+  const header = (
+    <TabHeader title="Inbox" meta={total > 0 ? `${total} waiting` : undefined}>
+      {data ? (
+        <View style={styles.filters}>
+          {FILTERS.map((f) => (
+            <Chip
+              key={f.key}
+              label={f.label}
+              selected={filter === f.key}
+              onPress={() => setFilter(f.key)}
+            />
+          ))}
+        </View>
+      ) : null}
+    </TabHeader>
+  );
+
   if (loading && !data)
     return (
-      <View style={[styles.page, styles.skeletons]}>
-        <Skeleton height={120} />
-        <Skeleton height={120} />
+      <View style={[styles.fill, { backgroundColor: colors.chrome }]}>
+        {header}
+        <View style={styles.page}>
+          <Skeleton height={120} />
+          <Skeleton height={120} />
+        </View>
       </View>
-    );
-  if (error && !data)
-    return (
-      <ErrorState title="Can't reach the server" body={describeError(error)} onRetry={refresh} />
     );
 
   return (
-    <FlatList
-      style={{ backgroundColor: colors.chrome }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.page}
-      data={rows}
-      keyExtractor={(r) => r.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          {error ? (
-            <Banner tone="warn" title="Offline" body="Showing the last list from the server." />
-          ) : null}
-          {message ? <Banner tone={message.tone} title={message.text} /> : null}
-          <AppText variant="meta" tone="muted">
-            {total === 0 ? 'Nothing waiting for you.' : `${total} waiting for you`}
-          </AppText>
-          <View style={styles.filters}>
-            {FILTERS.map((f) => (
-              <Chip
-                key={f.key}
-                label={f.label}
-                selected={filter === f.key}
-                onPress={() => setFilter(f.key)}
-              />
-            ))}
-          </View>
-        </View>
-      }
-      renderItem={({ item }) => <InboxRow row={item} onResolve={onResolve} />}
-      ListEmptyComponent={
-        <EmptyState
-          title={filter === 'all' ? 'Nothing pending' : 'Nothing pending here'}
-          body="Approvals and questions from sessions you're not watching land here."
+    <View style={[styles.fill, { backgroundColor: colors.chrome }]}>
+      {header}
+      {error && !data ? (
+        <ErrorState title="Can't reach the server" body={describeError(error)} onRetry={refresh} />
+      ) : (
+        <FlatList
+          style={styles.fill}
+          contentContainerStyle={styles.page}
+          data={rows}
+          keyExtractor={(r) => r.id}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+          ListHeaderComponent={
+            error || message ? (
+              <View style={styles.header}>
+                {error ? (
+                  <Banner tone="warn" title="Offline" body="Showing the last list from the server." />
+                ) : null}
+                {message ? <Banner tone={message.tone} title={message.text} /> : null}
+              </View>
+            ) : undefined
+          }
+          renderItem={({ item }) => <InboxRow row={item} onResolve={onResolve} />}
+          ListEmptyComponent={
+            <EmptyState
+              title={filter === 'all' ? 'Nothing pending' : 'Nothing pending here'}
+              body="Approvals and questions from sessions you’re not watching land here."
+            />
+          }
         />
-      }
-    />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   page: { padding: space.lg, gap: space.md },
-  skeletons: { paddingTop: 140 },
   header: { gap: space.md },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   flex: { flex: 1 },

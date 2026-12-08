@@ -160,6 +160,7 @@ export function Section({
 export function ListRow({
   title,
   subtitle,
+  leading,
   trailing,
   onPress,
   destructive,
@@ -167,6 +168,8 @@ export function ListRow({
 }: {
   title: string;
   subtitle?: string;
+  /** An icon or tile before the text. */
+  leading?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
   destructive?: boolean;
@@ -179,6 +182,7 @@ export function ListRow({
         styles.row,
         !last && { borderBottomColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth },
       ]}>
+      {leading}
       <View style={styles.rowText}>
         <AppText tone={destructive ? 'danger' : 'ink'} numberOfLines={1}>
           {title}

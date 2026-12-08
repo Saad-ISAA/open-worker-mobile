@@ -21,6 +21,8 @@ const ICONS = {
   stop: { ios: 'stop.fill', android: 'stop' },
   folder: { ios: 'folder', android: 'folder' },
   server: { ios: 'server.rack', android: 'dns' },
+  key: { ios: 'key', android: 'key' },
+  info: { ios: 'info.circle', android: 'info' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
