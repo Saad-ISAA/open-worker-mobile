@@ -12,6 +12,7 @@ import { AppText, Banner } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
 import { ThinkingBlock, TurnGroup } from '@/features/session/turn-group';
+import { isNearBottom } from '@/features/session/stick-to-bottom';
 import { groupTranscript, type Indexed, type TurnItem } from '@/features/session/turns';
 import { finalizeRun } from '@/features/automations/api';
 import {
@@ -126,10 +127,15 @@ export default function SessionScreen() {
     return r;
   }, [state.items, state.streaming, state.reasoning, state.running]);
 
-  useEffect(() => {
-    const t = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
-    return () => clearTimeout(t);
-  }, [rows.length, state.streaming]);
+  // Follow new content while the newest message is in view. A long session keeps growing as
+  // the list renders more of it, so the end is chased on every size change, not once.
+  const stick = useRef(true);
+  const settled = useRef(false);
+  const followEnd = () => {
+    if (!stick.current) return;
+    listRef.current?.scrollToEnd({ animated: settled.current });
+    settled.current = true;
+  };
 
   // The server answers a session's single pending prompt, whichever card was tapped, so
   // only the newest unanswered card can be answered; older ones are shown as stale.
@@ -178,6 +184,7 @@ export default function SessionScreen() {
       : null;
 
   const submit = () => {
+    stick.current = true;
     if (send(draft, pinnedSkill ?? undefined)) {
       setDraft('');
       setPinnedSkill(null);
@@ -257,6 +264,16 @@ export default function SessionScreen() {
         contentContainerStyle={styles.list}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="interactive"
+        onContentSizeChange={followEnd}
+        onScroll={(e) => {
+          const { contentSize, contentOffset, layoutMeasurement } = e.nativeEvent;
+          stick.current = isNearBottom({
+            contentHeight: contentSize.height,
+            offsetY: contentOffset.y,
+            viewportHeight: layoutMeasurement.height,
+          });
+        }}
+        scrollEventThrottle={100}
         renderItem={({ item: row }) =>
           'turn' in row ? (
             <TurnGroup entries={row.turn} live={row.live} />
