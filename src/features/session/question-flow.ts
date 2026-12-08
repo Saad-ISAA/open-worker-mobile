@@ -55,8 +55,17 @@ export function questionSpecs(item: {
   multi?: boolean;
   questions?: GroupedQuestion[];
 }): QuestionSpec[] {
-  if (item.questions?.length) return item.questions.map(spec);
-  return [spec(item)];
+  if (!item.questions?.length) return [spec(item)];
+  // The model writes the headers, and answers are keyed by them: a repeated key would let
+  // one answer overwrite another, so repeats are numbered.
+  const seen = new Map<string, number>();
+  return item.questions.map((q) => {
+    const s = spec(q);
+    const key = answerKey(s);
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    return n > 1 ? { ...s, header: `${key} (${n})` } : s;
+  });
 }
 
 /** The key a grouped answer is stored under: the same one the server hands the agent. */
@@ -95,11 +104,13 @@ export function skipAll(
   answers: Record<string, string>,
 ): string {
   if (specs.length <= 1) return QUESTION_SKIP;
-  const all = { ...answers };
-  for (let i = step; i < specs.length; i++) {
-    const k = answerKey(specs[i]);
-    if (!(k in all)) all[k] = QUESTION_SKIP;
-  }
+  // No prototype, so a key such as "__proto__" is stored like any other.
+  const all = Object.create(null) as Record<string, string>;
+  specs.forEach((s, i) => {
+    const k = answerKey(s);
+    const given = i < step && Object.prototype.hasOwnProperty.call(answers, k);
+    all[k] = given ? answers[k] : QUESTION_SKIP;
+  });
   return JSON.stringify(all);
 }
 

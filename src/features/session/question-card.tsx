@@ -36,7 +36,7 @@ function OptionRow({
     <Pressable
       accessibilityRole={multi ? 'checkbox' : 'button'}
       accessibilityState={multi ? { checked: selected } : undefined}
-      accessibilityLabel={`${option.label}${option.recommended ? ', recommended' : ''}${option.description ? `. ${option.description}` : ''}`}
+      accessibilityLabel={`${visibleText(option.label)}${option.recommended ? ', recommended' : ''}${option.description ? `. ${visibleText(option.description)}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.option,
@@ -95,7 +95,9 @@ export function QuestionCardBody({
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
-  const spec = specs[Math.min(step, specs.length - 1)];
+  // One index for what is shown and what is answered.
+  const idx = Math.min(step, specs.length - 1);
+  const spec = specs[idx];
 
   if (item.resolved)
     return (
@@ -108,7 +110,7 @@ export function QuestionCardBody({
     );
 
   const submit = (answer: string) => {
-    const r = answerStep(specs, step, answers, answer);
+    const r = answerStep(specs, idx, answers, answer);
     setPicked([]);
     setText('');
     setPreviewIdx(null);
@@ -119,8 +121,13 @@ export function QuestionCardBody({
     }
   };
 
-  const preview =
-    spec.options[previewIdx ?? -1]?.preview || spec.options.find((o) => o.preview)?.preview || '';
+  // Like the desktop, the pane shows the tapped option's preview, else the first one; it
+  // always names the option it belongs to.
+  const shownIdx =
+    previewIdx !== null && spec.options[previewIdx]?.preview
+      ? previewIdx
+      : spec.options.findIndex((o) => o.preview);
+  const preview = shownIdx >= 0 ? spec.options[shownIdx].preview : '';
 
   return (
     <View style={styles.body}>
@@ -162,7 +169,7 @@ export function QuestionCardBody({
                   multi={spec.multi}
                   selected={spec.multi ? picked.includes(o.label) : false}
                   onPress={() => {
-                    if (o.preview) setPreviewIdx(i);
+                    setPreviewIdx(o.preview ? i : null);
                     if (spec.multi)
                       setPicked((p) =>
                         p.includes(o.label) ? p.filter((x) => x !== o.label) : [...p, o.label],
@@ -175,6 +182,9 @@ export function QuestionCardBody({
           ) : null}
           {preview ? (
             <View style={[styles.preview, { backgroundColor: colors.paper }]}>
+              <AppText variant="label" tone="faint">
+                Preview: {visibleText(spec.options[shownIdx].label)}
+              </AppText>
               <AppText
                 variant="mono"
                 tone="muted"
@@ -227,7 +237,7 @@ export function QuestionCardBody({
             {grouped ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => onAnswer(skipAll(specs, step, answers))}
+                onPress={() => onAnswer(skipAll(specs, idx, answers))}
                 hitSlop={8}
                 style={styles.skip}>
                 <AppText variant="ui" tone="muted">
@@ -267,7 +277,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  preview: { borderRadius: radius.md, padding: space.md },
+  preview: { borderRadius: radius.md, padding: space.md, gap: space.xs },
   answerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   answerInput: {
     flex: 1,

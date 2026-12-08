@@ -41,6 +41,22 @@ describe('questionSpecs', () => {
   });
 });
 
+describe('repeated headers', () => {
+  it('numbers them so answers cannot overwrite each other', () => {
+    const specs = questionSpecs({
+      question: 'q',
+      questions: [
+        { question: 'First?', header: 'Pick' },
+        { question: 'Second?', header: 'Pick' },
+      ],
+    });
+    const a = answerStep(specs, 0, {}, 'one');
+    if (a.done) throw new Error('unexpected');
+    const b = answerStep(specs, 1, a.answers, 'two');
+    expect(b.done && JSON.parse(b.value)).toEqual({ Pick: 'one', 'Pick (2)': 'two' });
+  });
+});
+
 describe('answerStep', () => {
   it('answers a single question with its text', () => {
     const one = questionSpecs({ question: 'q' });
@@ -62,6 +78,19 @@ describe('answerStep', () => {
 describe('skipping', () => {
   it('skips a single question with the sentinel', () => {
     expect(skipAll(questionSpecs({ question: 'q' }), 0, {})).toBe(QUESTION_SKIP);
+  });
+
+  it('keeps a step whose header is __proto__ as an ordinary key', () => {
+    const specs = questionSpecs({
+      question: 'q',
+      questions: [
+        { question: 'a', header: '__proto__' },
+        { question: 'b', header: 'B' },
+      ],
+    });
+    expect(skipAll(specs, 0, {})).toBe(
+      JSON.stringify({ ['__proto__']: QUESTION_SKIP, B: QUESTION_SKIP }),
+    );
   });
 
   it('keeps given answers and skips the rest', () => {
