@@ -119,7 +119,7 @@ it writes a file to the server with no download route, or its OAuth redirect is 
 
 ## 4. Things to test on day one (assumptions not yet tested on a device)
 
-1. **`Origin` on WebSockets from React Native (iOS and Android).** If RN adds an Origin, the server closes the socket with 1008
+1. **`Origin` on WebSockets from React Native (iOS and Android).** *Resolved: confirmed on both platforms, fixed with the localhost Origin header; see [../spike.md](../spike.md).* If RN adds an Origin, the server closes the socket with 1008
    unless the origin is localhost. Fallback with no server change: set `headers: {Origin: "http://localhost"}`
    on the WebSocket, or use a small native WS module (01, 02).
 2. **Close codes through the machine proxy:** does 4403 ("session refused") survive `/ws/machines/{id}/p/…`? (07)
