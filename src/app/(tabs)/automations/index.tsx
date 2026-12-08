@@ -88,7 +88,11 @@ export default function AutomationsScreen() {
   const header = (
     <TabHeader
       title="Automations"
-      action={{ icon: 'add', label: 'New automation', onPress: () => router.push('/automation/edit') }}
+      action={{
+        icon: 'add',
+        label: 'New automation',
+        onPress: () => router.push('/automation/edit'),
+      }}
     />
   );
 
@@ -119,7 +123,11 @@ export default function AutomationsScreen() {
             error || actionError ? (
               <View style={styles.banners}>
                 {error ? (
-                  <Banner tone="warn" title="Offline" body="Showing the last list from the server." />
+                  <Banner
+                    tone="warn"
+                    title="Offline"
+                    body="Showing the last list from the server."
+                  />
                 ) : null}
                 {actionError ? (
                   <Banner tone="danger" title="That didn't work" body={actionError} />

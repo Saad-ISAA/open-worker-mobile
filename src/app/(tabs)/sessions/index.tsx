@@ -198,7 +198,7 @@ export default function SessionsScreen() {
           />
         </View>
       </View>
-            {loading && !data ? (
+      {loading && !data ? (
         <View style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
             <View key={i} style={styles.skeletonRow}>

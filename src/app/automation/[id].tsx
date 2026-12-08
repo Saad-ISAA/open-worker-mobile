@@ -1,6 +1,14 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 
 import { Icon } from '@/components/icon';
 
@@ -212,7 +220,10 @@ export default function AutomationDetailScreen() {
         </AppText>
         <View style={styles.statusRow}>
           <View
-            style={[styles.dot, { backgroundColor: task.enabled ? colors.okDot : colors.lineStrong }]}
+            style={[
+              styles.dot,
+              { backgroundColor: task.enabled ? colors.okDot : colors.lineStrong },
+            ]}
           />
           <AppText variant="ui" tone="muted" style={styles.flex}>
             {task.enabled

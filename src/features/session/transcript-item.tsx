@@ -17,6 +17,7 @@ import { Markdown } from '@/components/markdown';
 import { AppText, Badge, Button, Chip } from '@/components/ui';
 import { useAppTheme } from '@/theme/theme-provider';
 
+import { ArgsBlock, RiskFacts } from './approval-parts';
 import { StepLine, ThinkingBlock } from './turn-group';
 import { hitTarget, radius, space } from '@/theme/tokens';
 
@@ -155,89 +156,6 @@ function Decision({
     <View style={styles.actions}>
       <Button title={yes} onPress={onYes} />
       <Button title={no} variant="secondary" onPress={onNo} />
-    </View>
-  );
-}
-
-/**
- * The full arguments of an approval, pretty-printed with every key. An approval is a
- * security decision, so nothing is summarized away: long payloads collapse behind an
- * explicit "Show all", with a visible truncation marker.
- */
-function ArgsBlock({ args }: { args: unknown }) {
-  const { colors } = useAppTheme();
-  const [all, setAll] = useState(false);
-  if (args === undefined || args === null) return null;
-  let text: string;
-  try {
-    text = typeof args === 'string' ? args : JSON.stringify(args, null, 2);
-  } catch {
-    text = String(args);
-  }
-  // Make control characters visible rather than letting them hide text.
-  text = text.replace(
-    // Control characters, plus bidi overrides and invisible format characters that could make
-    // the text read differently from what it is.
-    /[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
-  );
-  // Collapse long payloads by characters and by lines, so blank lines cannot push the rest
-  // of the payload out of view.
-  const LIMIT = 1200;
-  const MAX_LINES = 30;
-  const lines = text.split('\n');
-  const cut =
-    lines.length > MAX_LINES ? Math.min(lines.slice(0, MAX_LINES).join('\n').length, LIMIT) : LIMIT;
-  const long = text.length > cut;
-  return (
-    <View style={[styles.args, { backgroundColor: colors.paper }]}>
-      <AppText variant="mono" tone="ink" selectable>
-        {long && !all ? `${text.slice(0, cut)}\n… (${text.length - cut} more characters)` : text}
-      </AppText>
-      {long ? (
-        <Button
-          title={all ? 'Show less' : 'Show all'}
-          variant="plain"
-          onPress={() => setAll((v) => !v)}
-        />
-      ) : null}
-    </View>
-  );
-}
-
-/** The facts the server attaches to explain the risk of an approval. */
-function RiskFacts({ item }: { item: Extract<Item, { kind: 'approval' }> }) {
-  const facts: { label: string; tone: 'warn' | 'neutral' | 'teal' }[] = [];
-  if (item.category) facts.push({ label: item.category, tone: 'neutral' });
-  if (item.provenance) facts.push({ label: item.provenance, tone: 'warn' });
-  if (item.escalation?.reason) facts.push({ label: item.escalation.reason, tone: 'warn' });
-  else if (item.reviewerUnsure)
-    facts.push({ label: `Reviewer unsure: ${item.reviewerUnsure}`, tone: 'warn' });
-  if (item.mcpDestination)
-    facts.push({
-      label: item.mcpDestination.host
-        ? `Leaves this server → ${item.mcpDestination.host}`
-        : `Runs a program on the server (${item.mcpDestination.transport})`,
-      tone: 'warn',
-    });
-  if (item.siteWall) facts.push({ label: `Blocked site: ${item.siteWall}`, tone: 'warn' });
-  if (item.networkRequest)
-    for (const h of item.networkRequest.hosts)
-      facts.push({ label: `Network: ${h.host}`, tone: 'warn' });
-  if (item.searchProvider) facts.push({ label: `Search via ${item.searchProvider}`, tone: 'teal' });
-  if (item.fetchProvider) facts.push({ label: `Fetched via ${item.fetchProvider}`, tone: 'teal' });
-  if (item.standingTarget) facts.push({ label: `Target: ${item.standingTarget}`, tone: 'neutral' });
-  if (item.workerCall)
-    facts.push({
-      label: `Worker ${item.workerCall.worker ?? ''} wants ${item.workerCall.tool}`.trim(),
-      tone: 'warn',
-    });
-  if (!facts.length) return null;
-  return (
-    <View style={styles.wrap}>
-      {facts.map((f, i) => (
-        <Badge key={i} label={f.label} tone={f.tone} />
-      ))}
     </View>
   );
 }

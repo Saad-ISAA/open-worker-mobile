@@ -1,4 +1,11 @@
-import { humanizeAsk, humanizeStep, humanizeTool, lineText, shortArgs } from '../humanize';
+import {
+  humanizeAsk,
+  humanizeStep,
+  humanizeTool,
+  lineText,
+  shortArgs,
+  visibleText,
+} from '../humanize';
 
 describe('humanizeTool', () => {
   it('words a shell command, preferring the model’s description', () => {
@@ -36,7 +43,9 @@ describe('humanizeTool', () => {
 
   it('words plan updates', () => {
     expect(
-      lineText(humanizeTool('todo_write', { todos: [{ content: 'Write it', status: 'in_progress' }] })),
+      lineText(
+        humanizeTool('todo_write', { todos: [{ content: 'Write it', status: 'in_progress' }] }),
+      ),
     ).toBe('Updated the plan — “Write it” → in progress');
     expect(lineText(humanizeTool('todo_write', { todos: [{}, {}] }))).toBe(
       'Updated the plan — 2 items',
@@ -87,5 +96,16 @@ describe('humanizeAsk', () => {
       'Wanted to message 42 on Telegram',
     );
     expect(lineText(humanizeAsk('mystery', {}))).toBe('Wanted to use mystery');
+  });
+});
+
+describe('visibleText', () => {
+  it('shows bidi overrides and control characters instead of hiding them', () => {
+    expect(visibleText('rm \u202Efdp.exe')).toBe('rm \\u202efdp.exe');
+    expect(visibleText('a\u0000b\u200bc')).toBe('a\\u0000b\\u200bc');
+  });
+
+  it('keeps newlines, tabs and ordinary text', () => {
+    expect(visibleText('line 1\n\tline 2 — ok')).toBe('line 1\n\tline 2 — ok');
   });
 });

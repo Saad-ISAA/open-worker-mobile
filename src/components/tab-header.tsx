@@ -30,7 +30,11 @@ export function TabHeader({
     <View
       style={[
         styles.bar,
-        { paddingTop: insets.top + space.sm, backgroundColor: colors.chrome, borderBottomColor: colors.line },
+        {
+          paddingTop: insets.top + space.sm,
+          backgroundColor: colors.chrome,
+          borderBottomColor: colors.line,
+        },
       ]}>
       <View style={styles.row}>
         <AppText variant="title" accessibilityRole="header" style={styles.title}>

@@ -80,16 +80,26 @@ export function stepRows(items: TurnItem[]): StepRow[] {
   items.forEach((ap, at) => {
     if (ap.kind !== 'approval') return;
     let best: Extract<StepRow, { type: 'step' }> | undefined;
-    let bestDist = Infinity;
-    items.forEach((it, i) => {
-      if (it.kind !== 'tool' || it.name !== ap.name) return;
-      const row = rowOf.get(it);
-      if (!row || row.approval) return;
-      if (Math.abs(i - at) < bestDist) {
-        best = row;
-        bestDist = Math.abs(i - at);
-      }
-    });
+    if (ap.toolCallId) {
+      // The server names the call an approval decided: trust that over any guess.
+      const call = items.find(
+        (it): it is ToolItem => it.kind === 'tool' && it.callId === ap.toolCallId,
+      );
+      best = call ? rowOf.get(call) : undefined;
+      if (best?.approval) best = undefined;
+    } else {
+      // Older servers: the nearest unpaired call of the same tool.
+      let bestDist = Infinity;
+      items.forEach((it, i) => {
+        if (it.kind !== 'tool' || it.name !== ap.name) return;
+        const row = rowOf.get(it);
+        if (!row || row.approval) return;
+        if (Math.abs(i - at) < bestDist) {
+          best = row;
+          bestDist = Math.abs(i - at);
+        }
+      });
+    }
     if (best && ap.resolved !== 'deny') best.approval = ap;
     else {
       const before = items

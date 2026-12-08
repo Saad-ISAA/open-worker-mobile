@@ -12,7 +12,9 @@ const approval = (name: string, resolved?: string): Item =>
 
 const shape = (items: Item[], running = false) =>
   groupTranscript(items, running).map((b) =>
-    b.type === 'turn' ? `turn(${b.entries.map((e) => e.index).join(',')})` : `item(${b.entry.index})`,
+    b.type === 'turn'
+      ? `turn(${b.entries.map((e) => e.index).join(',')})`
+      : `item(${b.entry.index})`,
   );
 
 describe('groupTranscript', () => {
@@ -21,7 +23,13 @@ describe('groupTranscript', () => {
   });
 
   it('folds activity into one turn and keeps the answer outside it', () => {
-    const items = [user('do it'), say('Checking first.'), tool('run_shell'), tool('read_file'), say('Done.')];
+    const items = [
+      user('do it'),
+      say('Checking first.'),
+      tool('run_shell'),
+      tool('read_file'),
+      say('Done.'),
+    ];
     expect(shape(items)).toEqual(['item(0)', 'turn(1,2,3)', 'item(4)']);
   });
 
@@ -51,11 +59,9 @@ describe('groupTranscript', () => {
   });
 
   it('folds resolved approvals into the turn', () => {
-    expect(shape([user('q'), approval('write_file', 'once'), tool('write_file'), say('ok')])).toEqual([
-      'item(0)',
-      'turn(1,2)',
-      'item(3)',
-    ]);
+    expect(
+      shape([user('q'), approval('write_file', 'once'), tool('write_file'), say('ok')]),
+    ).toEqual(['item(0)', 'turn(1,2)', 'item(3)']);
   });
 
   it('keys turns stably by their first item', () => {
@@ -77,6 +83,24 @@ describe('stepRows', () => {
     const rows = rowsOf([approval('write_file', 'once'), tool('write_file')]);
     expect(rows).toHaveLength(1);
     expect(rows[0].type === 'step' && rows[0].approval?.resolved).toBe('once');
+  });
+
+  it('pairs by call id when the server gives one, not by nearness', () => {
+    const first = { ...(tool('write_file') as object), callId: 'c1' } as Item;
+    const second = { ...(tool('write_file') as object), callId: 'c2' } as Item;
+    const ap = { ...(approval('write_file', 'once') as object), toolCallId: 'c2' } as Item;
+    const rows = rowsOf([first, ap, second]);
+    expect(
+      rows.map((r) =>
+        r.type === 'step' ? `${r.tool.callId}:${r.approval?.resolved ?? '-'}` : r.type,
+      ),
+    ).toEqual(['c1:-', 'c2:once']);
+  });
+
+  it('keeps an approval whose call id matches nothing on its own row', () => {
+    const ap = { ...(approval('write_file', 'once') as object), toolCallId: 'gone' } as Item;
+    const rows = rowsOf([tool('write_file'), ap]);
+    expect(rows.map((r) => r.type)).toEqual(['step', 'ask']);
   });
 
   it('gives a declined approval its own row where it happened', () => {

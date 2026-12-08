@@ -229,7 +229,11 @@ export default function InboxScreen() {
             error || message ? (
               <View style={styles.header}>
                 {error ? (
-                  <Banner tone="warn" title="Offline" body="Showing the last list from the server." />
+                  <Banner
+                    tone="warn"
+                    title="Offline"
+                    body="Showing the last list from the server."
+                  />
                 ) : null}
                 {message ? <Banner tone={message.tone} title={message.text} /> : null}
               </View>

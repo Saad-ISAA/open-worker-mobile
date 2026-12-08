@@ -175,8 +175,7 @@ function Block({ token }: { token: Token }): ReactNode {
     case 'code': {
       const c = token as Tokens.Code;
       return (
-        <View
-          style={[styles.codeBlock, { backgroundColor: colors.paper }]}>
+        <View style={[styles.codeBlock, { backgroundColor: colors.paper }]}>
           {c.lang ? <Text style={[type.label, { color: colors.faint }]}>{c.lang}</Text> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <Text selectable style={[type.mono, { color: ink, fontFamily: fonts.mono }]}>
@@ -226,9 +225,7 @@ function Block({ token }: { token: Token }): ReactNode {
       return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.table}>
-            <View style={styles.tr}>
-              {t.header.map((c, k) => cell(c, true, k))}
-            </View>
+            <View style={styles.tr}>{t.header.map((c, k) => cell(c, true, k))}</View>
             {t.rows.map((r, i) => (
               <View key={i} style={styles.tr}>
                 {r.map((c, k) => cell(c, false, k))}

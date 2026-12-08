@@ -5,6 +5,17 @@
  * Ported from the desktop's humanize.ts so both apps word a step the same way.
  */
 
+/**
+ * Shows control characters, bidi overrides and invisible format characters as \uXXXX, so
+ * text from the model or a tool cannot read differently on screen from what it is.
+ */
+export function visibleText(s: string): string {
+  return s.replace(
+    /[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+}
+
 /** A sentence in three parts, so the object can stand out: "Read " + report.md + "". */
 export interface HumanLine {
   pre: string;

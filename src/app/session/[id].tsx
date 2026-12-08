@@ -234,9 +234,7 @@ export default function SessionScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Files in this session"
-              onPress={() =>
-                router.push({ pathname: '/session/files', params: { id: params.id } })
-              }
+              onPress={() => router.push({ pathname: '/session/files', params: { id: params.id } })}
               style={styles.headerButton}>
               <Icon name="file" size={20} color={colors.ink} />
             </Pressable>
@@ -310,14 +308,22 @@ export default function SessionScreen() {
           {state.facts.model || pinnedSkill ? (
             <View style={styles.chipRow}>
               {state.facts.agent ? (
-                <View style={[styles.chip, { backgroundColor: colors.paper, borderColor: colors.line }]}>
+                <View
+                  style={[
+                    styles.chip,
+                    { backgroundColor: colors.paper, borderColor: colors.line },
+                  ]}>
                   <AppText variant="meta" tone="muted" numberOfLines={1}>
                     {state.facts.agent}
                   </AppText>
                 </View>
               ) : null}
               {state.facts.model ? (
-                <View style={[styles.chip, { backgroundColor: colors.paper, borderColor: colors.line }]}>
+                <View
+                  style={[
+                    styles.chip,
+                    { backgroundColor: colors.paper, borderColor: colors.line },
+                  ]}>
                   <AppText variant="meta" tone="muted" numberOfLines={1}>
                     {state.facts.model.replace(/^[^:]+:/, '')}
                   </AppText>
@@ -417,7 +423,12 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: space.xxl },
   headerTitle: { alignItems: 'center', maxWidth: 240 },
   headerTitleText: { fontWeight: '600' },
-  headerButton: { width: hitTarget, height: hitTarget, alignItems: 'center', justifyContent: 'center' },
+  headerButton: {
+    width: hitTarget,
+    height: hitTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   medium: { fontWeight: '500' },
   composerWrap: { paddingHorizontal: space.md, paddingTop: space.xs },
   composer: {
@@ -431,7 +442,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2, paddingHorizontal: space.xs },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.xs + 2,
+    paddingHorizontal: space.xs,
+  },
   chip: {
     height: 28,
     flexDirection: 'row',
