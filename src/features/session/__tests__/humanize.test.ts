@@ -109,6 +109,14 @@ describe('visibleText', () => {
     expect(visibleText('a\u061cb\u2060c\u3164d')).toBe('a\\u061cb\\u2060c\\u3164d');
   });
 
+  it('shows tag characters that could smuggle hidden text', () => {
+    expect(visibleText('ok\u{E0041}\u{E0042}')).toBe('ok\\u{e0041}\\u{e0042}');
+  });
+
+  it('leaves emoji intact', () => {
+    expect(visibleText('done ✔️ 👍🏽')).toBe('done ✔️ 👍🏽');
+  });
+
   it('keeps newlines, tabs and ordinary text', () => {
     expect(visibleText('line 1\n\tline 2 — ok')).toBe('line 1\n\tline 2 — ok');
   });

@@ -7,12 +7,17 @@
 
 /**
  * Shows control characters, bidi overrides and invisible format characters as \uXXXX, so
- * text from the model or a tool cannot read differently on screen from what it is.
+ * text from the model or a tool cannot read differently on screen from what it is. Unicode
+ * tag characters and supplementary variation selectors are included because they can carry
+ * hidden text. The ordinary emoji variation selectors (U+FE00\u2013FE0F) are left alone.
  */
 export function visibleText(s: string): string {
   return s.replace(
-    /[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\u3164\ufeff\ufff9-\ufffb]/g,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+    /[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\u3164\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu,
+    (c) => {
+      const cp = c.codePointAt(0) ?? 0;
+      return cp > 0xffff ? `\\u{${cp.toString(16)}}` : `\\u${cp.toString(16).padStart(4, '0')}`;
+    },
   );
 }
 
