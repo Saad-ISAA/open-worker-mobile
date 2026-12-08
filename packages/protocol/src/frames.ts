@@ -45,7 +45,15 @@ export const PLAN_APPROVAL_MODES = ['interactive', 'auto'] as const;
 export type PlanApprovalMode = (typeof PLAN_APPROVAL_MODES)[number];
 
 export type ClientFrame =
-  | { type: 'user_message'; text: string; attachments?: Attachment[] }
+  | {
+      type: 'user_message';
+      text: string;
+      attachments?: Attachment[];
+      /** The composer's current model, so the turn uses exactly what the person picked. */
+      model?: string;
+      /** Force-run a skill (the "/" pick); the server checks it against the session's skills. */
+      skill?: string;
+    }
   | { type: 'interrupt' }
   | { type: 'retry' }
   | { type: 'set_mode'; mode: SelectableMode }
@@ -69,8 +77,17 @@ export type ClientFrame =
 export type ClientFrameType = ClientFrame['type'];
 export type FrameOf<T extends ClientFrameType> = Extract<ClientFrame, { type: T }>;
 
-export function userMessage(text: string, attachments?: Attachment[]): FrameOf<'user_message'> {
-  return { type: 'user_message', text, ...(attachments?.length ? { attachments } : {}) };
+export function userMessage(
+  text: string,
+  opts: { attachments?: Attachment[]; model?: string; skill?: string } = {},
+): FrameOf<'user_message'> {
+  return {
+    type: 'user_message',
+    text,
+    ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
+    ...(opts.model ? { model: opts.model } : {}),
+    ...(opts.skill ? { skill: opts.skill } : {}),
+  };
 }
 
 export function interruptMessage(): FrameOf<'interrupt'> {

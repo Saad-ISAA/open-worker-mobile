@@ -14,6 +14,12 @@ import {
 describe('client frames', () => {
   it('builds the frames the server handler reads', () => {
     expect(userMessage('hi')).toEqual({ type: 'user_message', text: 'hi' });
+    expect(userMessage('go', { skill: 'docx', model: 'qwen:qwen3.8-flash' })).toEqual({
+      type: 'user_message',
+      text: 'go',
+      skill: 'docx',
+      model: 'qwen:qwen3.8-flash',
+    });
     expect(approvalMessage('once')).toEqual({ type: 'approval', decision: 'once' });
     expect(questionResponseMessage('Yes')).toEqual({ type: 'question_response', answer: 'Yes' });
     expect(directoryResponseMessage(true, '/srv/data')).toEqual({

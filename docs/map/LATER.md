@@ -73,3 +73,12 @@ viewing device is not in UTC. Usually the desktop and its sidebar share one mach
 it; a remote viewer sees it at once. The app parses zone-less values as UTC (`parseServerTime`).
 Possible upstream fix: return ISO 8601 with `Z`, or parse as UTC in the GUI. Report together with
 L4 when upstream work starts.
+
+## L6. Upstream note: no download route for Office files and large files
+
+`GET /v1/sessions/{id}/artifacts/read` returns text, or a data URL for images, PDFs and sheets up to
+25 MiB, but nothing for `.docx`/`.pptx` (and nothing over 25 MiB): the desktop opens those with the
+machine's default app (`/artifacts/reveal mode=open`), which a phone cannot use. So a Word or
+PowerPoint deliverable can't be previewed or saved from the app. Workaround today: ask the coworker
+to also export a PDF. Possible upstream change: a token-authenticated download route that streams
+the file bytes. Report together with L4 and L5.
