@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Shows upstream changes to the ported files since the commit recorded in UPSTREAM.md.
+# Usage: scripts/diff-upstream <path-to-openworker-checkout> [--stat]
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+repo="${1:?usage: diff-upstream <path-to-openworker-checkout> [--stat]}"
+base="$(grep -oE '[0-9a-f]{40}' "$here/UPSTREAM.md" | head -1)"
+files=(
+  surfaces/gui/src/types.ts
+  surfaces/gui/src/proposals.ts
+  surfaces/gui/src/api.ts
+  surfaces/gui/src/itemsFromMessages.ts
+  surfaces/gui/src/itemsFromMessages.test.ts
+  surfaces/gui/src/cardPayloads.ts
+  surfaces/gui/src/components/InboxItemCard.tsx
+  surfaces/gui/src/components/ApprovalEscalation.tsx
+  coworker/events.py
+  coworker/server/app.py
+)
+git -C "$repo" fetch --quiet origin 2>/dev/null || true
+echo "Upstream changes since ${base:0:12}:"
+git -C "$repo" log --oneline "$base"..HEAD -- "${files[@]}"
+if [[ "${2:-}" == "--stat" ]]; then
+  git -C "$repo" diff --stat "$base"..HEAD -- "${files[@]}"
+else
+  git -C "$repo" diff "$base"..HEAD -- "${files[@]}"
+fi

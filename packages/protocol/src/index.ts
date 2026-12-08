@@ -1,8 +1,10 @@
 /**
- * Typed client for an unmodified OpenWorker server.
- *
- * The REST client, the session WebSocket and the frame types are added by
- * P-T02, P-T03 and P-T04. This module currently exposes the URL helpers they
- * share, so the app and tests can depend on the package from day one.
+ * Typed protocol for an unmodified OpenWorker server: URL helpers, wire types, the
+ * transcript mapping and the card/frame builders shared by every screen.
  */
 export { normalizeServerUrl, wsUrlFromHttp } from './url';
+export * from './types';
+export * from './wire';
+export * from './frames';
+export * from './cardPayloads';
+export { itemsFromMessages, userItemFromContent } from './itemsFromMessages';
