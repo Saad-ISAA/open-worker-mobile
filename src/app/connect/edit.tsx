@@ -230,6 +230,7 @@ export default function EditServerScreen() {
             accessibilityLabel="Server address"
             autoCapitalize="none"
             autoCorrect={false}
+            clearButtonMode="while-editing"
             keyboardType="url"
             textContentType="URL"
             style={[styles.input, type.body, { backgroundColor: colors.paper, color: colors.ink }]}

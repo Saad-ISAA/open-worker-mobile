@@ -181,17 +181,23 @@ function ArgsBlock({ args }: { args: unknown }) {
   }
   // Make control characters visible rather than letting them hide text.
   text = text.replace(
-    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
+    // Control characters, plus bidi overrides and invisible format characters that could make
+    // the text read differently from what it is.
+    /[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
+  // Collapse long payloads by characters and by lines, so blank lines cannot push the rest
+  // of the payload out of view.
   const LIMIT = 1200;
-  const long = text.length > LIMIT;
+  const MAX_LINES = 30;
+  const lines = text.split('\n');
+  const cut =
+    lines.length > MAX_LINES ? Math.min(lines.slice(0, MAX_LINES).join('\n').length, LIMIT) : LIMIT;
+  const long = text.length > cut;
   return (
     <View style={styles.args}>
       <AppText variant="mono" tone="muted" selectable>
-        {long && !all
-          ? `${text.slice(0, LIMIT)}\n… (${text.length - LIMIT} more characters)`
-          : text}
+        {long && !all ? `${text.slice(0, cut)}\n… (${text.length - cut} more characters)` : text}
       </AppText>
       {long ? (
         <Button
