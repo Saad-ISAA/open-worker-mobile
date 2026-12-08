@@ -51,6 +51,12 @@ export default function MoreScreen() {
             title="Models and keys"
             subtitle="Providers, API keys and the default model"
             onPress={() => router.push('/settings/models')}
+          />
+          <ListRow
+            leading={<RowIcon name="globe" />}
+            title="Agent browser"
+            subtitle="The page a coworker has open on the server"
+            onPress={() => router.push('/settings/browser')}
             last
           />
         </Section>

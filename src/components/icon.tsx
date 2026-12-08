@@ -23,6 +23,7 @@ const ICONS = {
   server: { ios: 'server.rack', android: 'dns' },
   key: { ios: 'key', android: 'key' },
   info: { ios: 'info.circle', android: 'info' },
+  globe: { ios: 'globe', android: 'language' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
