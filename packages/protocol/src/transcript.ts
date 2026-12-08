@@ -433,6 +433,20 @@ export function transcriptReducer(s: TranscriptState, action: TranscriptAction):
       return { ...s, items };
     }
     case 'set_unattended':
-      return { ...s, unattended: action.unattended };
+      // Becoming unattended moves open prompts to the Inbox: drop their inline cards.
+      return {
+        ...s,
+        unattended: action.unattended,
+        items: action.unattended
+          ? s.items.filter(
+              (i) =>
+                !(
+                  CARD_KINDS.has(i.kind) &&
+                  i.kind !== 'question' &&
+                  !('resolved' in i && i.resolved)
+                ),
+            )
+          : s.items,
+      };
   }
 }

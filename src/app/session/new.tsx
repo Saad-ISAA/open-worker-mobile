@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { AppText, Banner, Button } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
+import { rememberCreatedWorkspace } from '@/features/session/created-sessions';
 import { describeError } from '@/features/session/use-session';
 import { space } from '@/theme/tokens';
 
@@ -32,9 +33,10 @@ export default function NewSessionScreen() {
         session_id: id,
         git: true,
       });
+      rememberCreatedWorkspace(id, temp.path);
       router.replace({
         pathname: '/session/[id]',
-        params: { id, title: 'New session', workspace: temp.path },
+        params: { id, title: 'New session' },
       });
     } catch (e) {
       setError(describeError(e));

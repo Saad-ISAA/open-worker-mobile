@@ -61,6 +61,15 @@ function Card({
   );
 }
 
+/** An older prompt: the server only accepts an answer for the newest one. */
+function Stale() {
+  return (
+    <AppText variant="meta" tone="faint">
+      Waiting on a newer prompt below.
+    </AppText>
+  );
+}
+
 function Resolved({ text }: { text: string }) {
   return (
     <AppText variant="meta" tone="muted">
@@ -77,10 +86,12 @@ function QuestionCard({
   item,
   index,
   actions,
+  actionable,
 }: {
   item: Extract<Item, { kind: 'question' }>;
   index: number;
   actions: CardActions;
+  actionable: boolean;
 }) {
   const { colors, type } = useAppTheme();
   const [text, setText] = useState('');
@@ -89,6 +100,8 @@ function QuestionCard({
       <AppText>{item.question}</AppText>
       {item.resolved ? (
         <Resolved text={item.resolved} />
+      ) : !actionable ? (
+        <Stale />
       ) : (
         <>
           <View style={styles.wrap}>
@@ -129,18 +142,21 @@ function QuestionCard({
 
 function Decision({
   resolved,
+  stale,
   yes,
   no,
   onYes,
   onNo,
 }: {
   resolved?: string;
+  stale: boolean;
   yes: string;
   no: string;
   onYes: () => void;
   onNo: () => void;
 }) {
   if (resolved) return <Resolved text={resolved} />;
+  if (stale) return <Stale />;
   return (
     <View style={styles.actions}>
       <Button title={yes} onPress={onYes} />
@@ -149,15 +165,94 @@ function Decision({
   );
 }
 
+/**
+ * The full arguments of an approval, pretty-printed with every key. An approval is a
+ * security decision, so nothing is summarized away: long payloads collapse behind an
+ * explicit "Show all", with a visible truncation marker.
+ */
+function ArgsBlock({ args }: { args: unknown }) {
+  const [all, setAll] = useState(false);
+  if (args === undefined || args === null) return null;
+  let text: string;
+  try {
+    text = typeof args === 'string' ? args : JSON.stringify(args, null, 2);
+  } catch {
+    text = String(args);
+  }
+  // Make control characters visible rather than letting them hide text.
+  text = text.replace(
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+  const LIMIT = 1200;
+  const long = text.length > LIMIT;
+  return (
+    <View style={styles.args}>
+      <AppText variant="mono" tone="muted" selectable>
+        {long && !all
+          ? `${text.slice(0, LIMIT)}\n… (${text.length - LIMIT} more characters)`
+          : text}
+      </AppText>
+      {long ? (
+        <Button
+          title={all ? 'Show less' : 'Show all'}
+          variant="plain"
+          onPress={() => setAll((v) => !v)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** The facts the server attaches to explain the risk of an approval. */
+function RiskFacts({ item }: { item: Extract<Item, { kind: 'approval' }> }) {
+  const facts: { label: string; tone: 'warn' | 'neutral' | 'teal' }[] = [];
+  if (item.category) facts.push({ label: item.category, tone: 'neutral' });
+  if (item.provenance) facts.push({ label: item.provenance, tone: 'warn' });
+  if (item.escalation?.reason) facts.push({ label: item.escalation.reason, tone: 'warn' });
+  else if (item.reviewerUnsure)
+    facts.push({ label: `Reviewer unsure: ${item.reviewerUnsure}`, tone: 'warn' });
+  if (item.mcpDestination)
+    facts.push({
+      label: item.mcpDestination.host
+        ? `Leaves this server → ${item.mcpDestination.host}`
+        : `Runs a program on the server (${item.mcpDestination.transport})`,
+      tone: 'warn',
+    });
+  if (item.siteWall) facts.push({ label: `Blocked site: ${item.siteWall}`, tone: 'warn' });
+  if (item.networkRequest)
+    for (const h of item.networkRequest.hosts)
+      facts.push({ label: `Network: ${h.host}`, tone: 'warn' });
+  if (item.searchProvider) facts.push({ label: `Search via ${item.searchProvider}`, tone: 'teal' });
+  if (item.fetchProvider) facts.push({ label: `Fetched via ${item.fetchProvider}`, tone: 'teal' });
+  if (item.standingTarget) facts.push({ label: `Target: ${item.standingTarget}`, tone: 'neutral' });
+  if (item.workerCall)
+    facts.push({
+      label: `Worker ${item.workerCall.worker ?? ''} wants ${item.workerCall.tool}`.trim(),
+      tone: 'warn',
+    });
+  if (!facts.length) return null;
+  return (
+    <View style={styles.wrap}>
+      {facts.map((f, i) => (
+        <Badge key={i} label={f.label} tone={f.tone} />
+      ))}
+    </View>
+  );
+}
+
 export function TranscriptItem({
   item,
   index,
   isLast,
+  actionable,
   actions,
 }: {
   item: Item;
   index: number;
   isLast: boolean;
+  /** Only the newest unanswered prompt can be answered (the server answers whichever is pending). */
+  actionable: boolean;
   actions: CardActions;
 }) {
   const { colors } = useAppTheme();
@@ -264,21 +359,17 @@ export function TranscriptItem({
       return (
         <Card title="Needs your approval" tone="warn">
           <AppText>{item.name}</AppText>
-          {summarizeArgs(item.args) ? (
-            <AppText variant="mono" tone="muted" selectable>
-              {summarizeArgs(item.args)}
-            </AppText>
-          ) : null}
           {item.reason ? (
             <AppText variant="ui" tone="muted">
               {item.reason}
             </AppText>
           ) : null}
-          {item.mcpDestination?.host ? (
-            <Badge label={`Leaves this server → ${item.mcpDestination.host}`} tone="warn" />
-          ) : null}
+          <RiskFacts item={item} />
+          <ArgsBlock args={item.args} />
           {item.resolved ? (
             <Resolved text={item.resolved === 'deny' ? 'Denied' : 'Allowed'} />
+          ) : !actionable ? (
+            <Stale />
           ) : (
             <View style={styles.actions}>
               <Button title="Allow once" onPress={() => actions.approve(index, 'once')} />
@@ -299,12 +390,13 @@ export function TranscriptItem({
         </Card>
       );
     case 'question':
-      return <QuestionCard item={item} index={index} actions={actions} />;
+      return <QuestionCard item={item} index={index} actions={actions} actionable={actionable} />;
     case 'planreq':
       return (
         <Card title="Plan to approve">
           <AppText selectable>{item.plan}</AppText>
           <Decision
+            stale={!actionable}
             resolved={item.resolved}
             yes="Approve"
             no="Send back"
@@ -325,6 +417,7 @@ export function TranscriptItem({
             </AppText>
           ) : null}
           <Decision
+            stale={!actionable}
             resolved={item.resolved}
             yes={item.writable ? 'Grant read and write' : 'Grant read'}
             no="Deny"
@@ -349,6 +442,7 @@ export function TranscriptItem({
             {item.reason}
           </AppText>
           <Decision
+            stale={!actionable}
             resolved={item.resolved}
             yes={item.installable ? 'Install' : 'Continue'}
             no="Skip"
@@ -368,6 +462,7 @@ export function TranscriptItem({
             {item.reason}
           </AppText>
           <Decision
+            stale={!actionable}
             resolved={item.resolved}
             yes={item.request === 'grant' ? 'Grant' : 'Done, connected'}
             no="Not now"
@@ -387,6 +482,7 @@ export function TranscriptItem({
             </AppText>
           ))}
           <Decision
+            stale={!actionable}
             resolved={item.resolved}
             yes="Approve team"
             no="Send back"
@@ -405,6 +501,7 @@ export function TranscriptItem({
             </AppText>
           ))}
           <Decision
+            stale={!actionable}
             resolved={item.resolved}
             yes="Create items"
             no="Send back"
@@ -433,6 +530,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   answerRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
+  args: { gap: space.xs },
   answerInput: {
     flex: 1,
     minHeight: hitTarget,

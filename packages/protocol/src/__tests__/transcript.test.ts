@@ -164,4 +164,13 @@ describe('transcriptReducer', () => {
     expect(s.compacting).toBe(true);
     expect(run([f('compacted')], s).compacting).toBe(false);
   });
+
+  it('drops open inline approvals when the session turns out to be unattended', () => {
+    const s = run([
+      f('permission_required', { name: 'shell', tool_call_id: 'c1' }),
+      f('question_requested', { question: 'Q?' }),
+      { type: 'set_unattended', unattended: true },
+    ]);
+    expect(s.items.map((i) => i.kind)).toEqual(['question']);
+  });
 });

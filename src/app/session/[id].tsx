@@ -13,9 +13,21 @@ import {
 import { AppText, Banner, Button } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
+import { createdWorkspace } from '@/features/session/created-sessions';
 import { useSession } from '@/features/session/use-session';
 import { useAppTheme } from '@/theme/theme-provider';
 import { hitTarget, radius, space } from '@/theme/tokens';
+
+const CARD_KINDS = new Set<Item['kind']>([
+  'approval',
+  'dirreq',
+  'toolreq',
+  'planreq',
+  'teamreq',
+  'connreq',
+  'itemsreq',
+  'question',
+]);
 
 type Row =
   | { key: string; item: Item; index: number }
@@ -23,12 +35,8 @@ type Row =
 
 export default function SessionScreen() {
   const { colors, type } = useAppTheme();
-  const params = useLocalSearchParams<{
-    id: string;
-    title?: string;
-    workspace?: string;
-    agent?: string;
-  }>();
+  // Only the id and a display title come from the route; see created-sessions.ts.
+  const params = useLocalSearchParams<{ id: string; title?: string }>();
   const active = useActiveServer();
   const client = active.status === 'ready' ? active.client : null;
   const {
@@ -44,8 +52,7 @@ export default function SessionScreen() {
   } = useSession({
     client,
     sessionId: params.id,
-    workspace: params.workspace || undefined,
-    agent: params.agent || undefined,
+    workspace: createdWorkspace(params.id),
   });
   const [draft, setDraft] = useState('');
   const listRef = useRef<FlatList<Row>>(null);
@@ -61,6 +68,16 @@ export default function SessionScreen() {
     const t = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
     return () => clearTimeout(t);
   }, [rows.length, state.streaming]);
+
+  // The server answers a session's single pending prompt, whichever card was tapped, so
+  // only the newest unanswered card can be answered; older ones are shown as stale.
+  const openCard = useMemo(() => {
+    for (let i = state.items.length - 1; i >= 0; i--) {
+      const it = state.items[i];
+      if (CARD_KINDS.has(it.kind) && !('resolved' in it && it.resolved)) return i;
+    }
+    return -1;
+  }, [state.items]);
 
   const actions: CardActions = {
     approve: answerApproval,
@@ -124,6 +141,7 @@ export default function SessionScreen() {
             <TranscriptItem
               item={row.item}
               index={row.index}
+              actionable={row.index === openCard}
               isLast={row.index === state.items.length - 1}
               actions={actions}
             />
