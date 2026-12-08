@@ -46,7 +46,15 @@ function Card({
 }) {
   const { colors } = useAppTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.lineStrong }]}>
+    <View
+      style={[
+        styles.card,
+        // A prompt that grants something keeps a warning frame, so it never looks like an
+        // informational card.
+        tone === 'warn'
+          ? { backgroundColor: colors.panel, borderColor: colors.warnInk, borderWidth: 1 }
+          : { backgroundColor: colors.panel, borderColor: colors.lineStrong },
+      ]}>
       <View style={styles.cardHead}>
         <Badge label={title} tone={tone} />
       </View>
