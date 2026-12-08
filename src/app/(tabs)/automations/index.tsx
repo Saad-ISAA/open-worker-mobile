@@ -40,7 +40,9 @@ function AutomationRow({ task, onToggle }: { task: Automation; onToggle: (on: bo
           {status && STATUS_TONE[status] ? (
             <Badge label={`Last: ${status}`} tone={STATUS_TONE[status]} />
           ) : null}
-          {task.run_count ? <Badge label={`${task.run_count} runs`} /> : null}
+          {task.run_count ? (
+            <Badge label={`${task.run_count} ${task.run_count === 1 ? 'run' : 'runs'}`} />
+          ) : null}
           {task.unseen_runs ? (
             <Badge
               label={`${task.unseen_runs} new`}

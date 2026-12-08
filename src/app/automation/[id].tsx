@@ -130,7 +130,7 @@ export default function AutomationDetailScreen() {
       {failed_in_a_row && failed_in_a_row.count > 1 ? (
         <Banner
           tone="danger"
-          title={`Failed ${failed_in_a_row.count} runs in a row`}
+          title={`Failed ${failed_in_a_row.count} ${failed_in_a_row.count === 1 ? 'run' : 'runs'} in a row`}
           body={failed_in_a_row.last_error}
         />
       ) : null}
