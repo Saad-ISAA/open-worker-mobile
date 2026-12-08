@@ -49,6 +49,12 @@ const RECORDS_KEY = 'ow.servers.v1';
 const ACTIVE_KEY = 'ow.servers.active.v1';
 // Secure-store keys may contain only letters, digits, ".", "-" and "_".
 const tokenKey = (id: string) => `ow.token.${id}`;
+// The secret store cannot be enumerated, and iOS keeps Keychain items after the app is
+// uninstalled. So the ids that own a token are listed in the secret store too, and the
+// first launch after a fresh install (no install marker in ordinary storage, which
+// uninstall does clear) deletes every token left behind.
+const TOKEN_INDEX_KEY = 'ow.token.index';
+const INSTALL_MARKER_KEY = 'ow.installed.v1';
 
 function newId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
@@ -88,6 +94,10 @@ export class ServerStore {
   /** Reads saved servers. Safe to call more than once. */
   async load(): Promise<ServerStoreState> {
     if (this.state.loaded) return this.state;
+    if (!(await this.kv.getItem(INSTALL_MARKER_KEY))) {
+      await this.wipeOrphanTokens();
+      await this.kv.setItem(INSTALL_MARKER_KEY, new Date().toISOString());
+    }
     const [raw, active] = await Promise.all([
       this.kv.getItem(RECORDS_KEY),
       this.kv.getItem(ACTIVE_KEY),
@@ -140,6 +150,7 @@ export class ServerStore {
     // Token first: a record without its token is useless, a token without a record is
     // removed on the next `remove`/`prune`.
     await this.secrets.set(tokenKey(record.id), token);
+    await this.indexToken(record.id, true);
     const servers = [...this.state.servers, record];
     const activeId =
       opts.activate !== false || !this.state.activeId ? record.id : this.state.activeId;
@@ -173,6 +184,7 @@ export class ServerStore {
     await this.load();
     this.require(id);
     await this.secrets.delete(tokenKey(id));
+    await this.indexToken(id, false);
     const servers = this.state.servers.filter((s) => s.id !== id);
     const activeId = this.state.activeId === id ? (servers[0]?.id ?? null) : this.state.activeId;
     await this.persist({ servers, activeId, loaded: true });
@@ -200,6 +212,27 @@ export class ServerStore {
   /** The token for a saved server. Keep the result in memory only. */
   async getToken(id: string): Promise<string | null> {
     return this.secrets.get(tokenKey(id));
+  }
+
+  private async readTokenIndex(): Promise<string[]> {
+    try {
+      const parsed: unknown = JSON.parse((await this.secrets.get(TOKEN_INDEX_KEY)) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private async indexToken(id: string, present: boolean): Promise<void> {
+    const ids = new Set(await this.readTokenIndex());
+    if (present) ids.add(id);
+    else ids.delete(id);
+    await this.secrets.set(TOKEN_INDEX_KEY, JSON.stringify([...ids]));
+  }
+
+  private async wipeOrphanTokens(): Promise<void> {
+    for (const id of await this.readTokenIndex()) await this.secrets.delete(tokenKey(id));
+    await this.secrets.delete(TOKEN_INDEX_KEY);
   }
 
   private require(id: string): ServerRecord {

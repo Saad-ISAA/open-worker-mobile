@@ -37,7 +37,10 @@ describe('ServerStore', () => {
     expect(await store.getToken(rec.id)).toBe(TOKEN);
     for (const value of kv.data.values()) expect(value).not.toContain(TOKEN);
     expect(JSON.stringify(store.getState())).not.toContain(TOKEN);
-    expect(secrets.data.size).toBe(1);
+    // The token plus the index of ids that own one.
+    expect([...secrets.data.keys()].sort()).toEqual(
+      [`ow.token.${rec.id}`, 'ow.token.index'].sort(),
+    );
   });
 
   it('survives a restart (a new store over the same storage)', async () => {
@@ -114,5 +117,24 @@ describe('ServerStore', () => {
     kv.data.set('ow.servers.v1', '{not json');
     const state = await new ServerStore(kv, memorySecrets()).load();
     expect(state).toEqual({ servers: [], activeId: null, loaded: true });
+  });
+
+  it('deletes tokens left in the Keychain by a previous install', async () => {
+    const kv = memoryKv();
+    const secrets = memorySecrets();
+    const before = new ServerStore(kv, secrets);
+    const a = await before.add({ url: 'https://a.example', token: TOKEN });
+
+    // Uninstall clears ordinary storage but (on iOS) keeps the Keychain.
+    kv.data.clear();
+    const after = new ServerStore(kv, secrets);
+    await after.load();
+    expect(await after.getToken(a.id)).toBeNull();
+    expect(secrets.data.size).toBe(0);
+
+    // A normal restart does not wipe anything.
+    const b = await after.add({ url: 'https://b.example', token: TOKEN });
+    await new ServerStore(kv, secrets).load();
+    expect(await after.getToken(b.id)).toBe(TOKEN);
   });
 });
