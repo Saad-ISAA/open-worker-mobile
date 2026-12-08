@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect, useMemo } from 'react';
 
+import { listAutomations } from '@/features/automations/api';
 import { useActiveServer } from '@/features/servers/active-server';
 import { listSessions } from '@/features/sessions/api';
 import { waitingCount } from '@/features/sessions/list-model';
@@ -18,6 +19,10 @@ export default function TabsLayout() {
   const fetcher = useMemo(() => (client ? () => listSessions(client) : null), [client]);
   const { data: sessions } = usePolled(fetcher, 10_000);
   const waiting = sessions ? waitingCount(sessions) : 0;
+  // Automations badge: runs that finished since the person last opened that automation.
+  const autoFetcher = useMemo(() => (client ? () => listAutomations(client) : null), [client]);
+  const { data: automations } = usePolled(autoFetcher, 30_000);
+  const unseen = (automations ?? []).reduce((n, a) => n + (a.unseen_runs ?? 0), 0);
 
   // A 401 from the active server raises the signed-out gate over the tabs.
   useEffect(() => {
@@ -45,6 +50,9 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="automations">
         <NativeTabs.Trigger.Label>Automations</NativeTabs.Trigger.Label>
+        {unseen > 0 ? (
+          <NativeTabs.Trigger.Badge>{String(unseen)}</NativeTabs.Trigger.Badge>
+        ) : null}
         <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="schedule" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="more">
