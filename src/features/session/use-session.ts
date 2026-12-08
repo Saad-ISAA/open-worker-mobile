@@ -10,6 +10,7 @@ import {
   interruptMessage,
   questionResponseMessage,
   retryMessage,
+  setModelMessage,
   transcriptReducer,
   userMessage,
   type ApprovalDecision,
@@ -130,6 +131,8 @@ export function useSession({
 
   const stop = useCallback(() => sendFrame(interruptMessage()), [sendFrame]);
   const retry = useCallback(() => sendFrame(retryMessage()), [sendFrame]);
+  /** Switch the session's model; the server confirms with `model_changed`. */
+  const setModel = useCallback((model: string) => sendFrame(setModelMessage(model)), [sendFrame]);
 
   const stateRef = useRef(state);
   useEffect(() => {
@@ -204,6 +207,7 @@ export function useSession({
     send,
     stop,
     retry,
+    setModel,
     answerApproval,
     answerQuestion,
     answerCard,

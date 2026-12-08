@@ -11,6 +11,7 @@ import { Markdown } from '@/components/markdown';
 import { AppText, Banner } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
+import { ModelSheet } from '@/features/session/model-sheet';
 import { ThinkingBlock, TurnGroup } from '@/features/session/turn-group';
 import { isNearBottom } from '@/features/session/stick-to-bottom';
 import { groupTranscript, type Indexed, type TurnItem } from '@/features/session/turns';
@@ -66,6 +67,7 @@ export default function SessionScreen() {
     send,
     stop,
     retry,
+    setModel,
     answerApproval,
     answerQuestion,
     answerCard,
@@ -100,6 +102,7 @@ export default function SessionScreen() {
   const [draft, setDraft] = useState('');
   const [pinnedSkill, setPinnedSkill] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
   const [skills, setSkills] = useState<SessionSkill[]>([]);
   const [skillsLoading, setSkillsLoading] = useState(false);
@@ -326,15 +329,24 @@ export default function SessionScreen() {
                 </View>
               ) : null}
               {state.facts.model ? (
-                <View
-                  style={[
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Model ${state.facts.model.replace(/^[^:]+:/, '')}. Change`}
+                  disabled={state.running}
+                  onPress={() => setModelOpen(true)}
+                  style={({ pressed }) => [
                     styles.chip,
+                    styles.modelChip,
                     { backgroundColor: colors.paper, borderColor: colors.line },
+                    pressed && { backgroundColor: colors.chromePressed },
                   ]}>
                   <AppText variant="meta" tone="muted" numberOfLines={1}>
                     {state.facts.model.replace(/^[^:]+:/, '')}
                   </AppText>
-                </View>
+                  {!state.running ? (
+                    <Icon name="chevronDown" size={10} color={colors.faint} />
+                  ) : null}
+                </Pressable>
               ) : null}
               {pinnedSkill ? (
                 <Pressable
@@ -418,6 +430,12 @@ export default function SessionScreen() {
           setPickerOpen(false);
         }}
       />
+      <ModelSheet
+        visible={modelOpen}
+        current={state.facts.model}
+        onPick={(model) => setModel(model)}
+        onClose={() => setModelOpen(false)}
+      />
     </AvoidKeyboard>
   );
 }
@@ -455,6 +473,7 @@ const styles = StyleSheet.create({
     gap: space.xs + 2,
     paddingHorizontal: space.xs,
   },
+  modelChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   chip: {
     height: 28,
     flexDirection: 'row',
