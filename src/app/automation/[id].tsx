@@ -1,6 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
 
 import {
   AppText,
@@ -23,27 +25,65 @@ import {
   setEnabled,
   type AutomationRun,
 } from '@/features/automations/api';
+import { runDetails, runHeadline, runStatusTone } from '@/features/automations/run-format';
 import { useActiveServer } from '@/features/servers/active-server';
 import { rememberLaunch } from '@/features/session/created-sessions';
 import { describeError } from '@/features/session/use-session';
 import { usePolled } from '@/hooks/use-polled';
-import { space } from '@/theme/tokens';
+import { useAppTheme } from '@/theme/theme-provider';
+import { hitTarget, radius, space } from '@/theme/tokens';
 
-const RUN_TONE = { ok: 'ok', error: 'danger', skipped: 'neutral', running: 'accent' } as const;
-
-function runSubtitle(r: AutomationRun): string {
-  const parts = [
-    r.trigger === 'manual' ? 'Run now' : r.trigger === 'catchup' ? 'Catch-up' : 'Scheduled',
-  ];
-  if (r.artifacts?.length)
-    parts.push(`${r.artifacts.length} file${r.artifacts.length > 1 ? 's' : ''}`);
-  if (r.duration_ms) parts.push(`${Math.round(r.duration_ms / 1000)} s`);
-  if (r.health === 'failed' && r.status === 'ok') parts.push('said ok, but checks failed');
-  if (r.error) parts.push(r.error);
-  return parts.join(' · ');
+function RunRow({
+  run,
+  isNew,
+  last,
+  onPress,
+}: {
+  run: AutomationRun;
+  isNew: boolean;
+  last: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useAppTheme();
+  const details = runDetails(run);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${formatWhen(run.started_at)}, ${run.status}${isNew ? ', new' : ''}. Open run`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.run,
+        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+        pressed && { backgroundColor: colors.chromePressed },
+      ]}>
+      <View style={styles.runText}>
+        <View style={styles.runHead}>
+          {isNew ? <Badge label="New" tone="accent" /> : null}
+          <AppText numberOfLines={1} style={styles.runWhen}>
+            {formatWhen(run.started_at)}
+          </AppText>
+          <Badge label={run.status} tone={runStatusTone(run.status)} />
+        </View>
+        <AppText variant="meta" tone="muted" numberOfLines={1}>
+          {[runHeadline(run), details].filter(Boolean).join(' · ')}
+        </AppText>
+        {run.error ? (
+          <AppText variant="meta" tone="danger" numberOfLines={2}>
+            {run.error}
+          </AppText>
+        ) : run.result_text ? (
+          <AppText variant="meta" tone="faint" numberOfLines={2}>
+            {run.result_text}
+          </AppText>
+        ) : null}
+      </View>
+      <Icon name="chevronRight" size={14} color={colors.faint} />
+    </Pressable>
+  );
 }
 
 export default function AutomationDetailScreen() {
+  const { colors } = useAppTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const active = useActiveServer();
   const client = active.status === 'ready' ? active.client : null;
@@ -65,11 +105,46 @@ export default function AutomationDetailScreen() {
     markSeen(client, id).catch(() => {});
   }, [data, client, id]);
 
+  const header = (
+    <Stack.Screen
+      options={{
+        title: '',
+        headerShadowVisible: false,
+        headerLeft: () => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back to automations"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/automations'))}
+            style={styles.headerButton}>
+            <Icon name="back" size={20} color={colors.ink} />
+          </Pressable>
+        ),
+      }}
+    />
+  );
+
   if (error instanceof AutomationGoneError)
-    return <ErrorState title="This automation no longer exists" onRetry={() => router.back()} />;
-  if (loading && !data) return <Skeleton height={300} />;
+    return (
+      <>
+        {header}
+        <ErrorState title="This automation no longer exists" onRetry={() => router.back()} />
+      </>
+    );
+  if (loading && !data)
+    return (
+      <View style={styles.page}>
+        {header}
+        <Skeleton height={56} />
+        <Skeleton height={160} />
+      </View>
+    );
   if (error && !data)
-    return <ErrorState title="Couldn't load" body={describeError(error)} onRetry={refresh} />;
+    return (
+      <>
+        {header}
+        <ErrorState title="Couldn't load" body={describeError(error)} onRetry={refresh} />
+      </>
+    );
   if (!data || !client) return null;
   const { task, runs, failed_in_a_row } = data;
 
@@ -120,61 +195,67 @@ export default function AutomationDetailScreen() {
       },
     ]);
 
+  const failed = failed_in_a_row && failed_in_a_row.count > 1 ? failed_in_a_row : null;
+
   return (
     <ScrollView
+      style={{ backgroundColor: colors.canvas }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-      <Stack.Screen options={{ title: task.title }} />
+      {header}
       {message ? <Banner tone="danger" title="That didn't work" body={message} /> : null}
-      {failed_in_a_row && failed_in_a_row.count > 1 ? (
-        <Banner
-          tone="danger"
-          title={`Failed ${failed_in_a_row.count} ${failed_in_a_row.count === 1 ? 'run' : 'runs'} in a row`}
-          body={failed_in_a_row.last_error}
-        />
-      ) : null}
 
-      <View style={styles.headRow}>
-        <View style={styles.flex}>
-          <AppText variant="ui" tone="muted">
+      <View style={styles.hero}>
+        <AppText variant="title" accessibilityRole="header">
+          {task.title}
+        </AppText>
+        <View style={styles.statusRow}>
+          <View
+            style={[styles.dot, { backgroundColor: task.enabled ? colors.okDot : colors.lineStrong }]}
+          />
+          <AppText variant="ui" tone="muted" style={styles.flex}>
             {task.enabled
-              ? `Active${task.next_run ? `, next ${formatWhen(task.next_run)}` : ''} · ${task.schedule}`
+              ? `Active${task.next_run ? ` · next ${formatWhen(task.next_run)}` : ''}`
               : 'Paused'}
+            {'\n'}
+            {task.schedule}
           </AppText>
+          <Switch
+            value={task.enabled}
+            onValueChange={(on) => act(() => setEnabled(client, task.id, on))}
+            accessibilityLabel={task.enabled ? 'Pause' : 'Resume'}
+          />
         </View>
-        <Switch
-          value={task.enabled}
-          onValueChange={(on) => act(() => setEnabled(client, task.id, on))}
-          accessibilityLabel={task.enabled ? 'Pause' : 'Resume'}
-        />
+        <View style={styles.actions}>
+          <Button title="Run now" onPress={runNow} loading={busy} style={styles.flex} />
+          <Button
+            title="Edit"
+            variant="secondary"
+            style={styles.flex}
+            onPress={() => router.push({ pathname: '/automation/edit', params: { id: task.id } })}
+          />
+        </View>
       </View>
 
-      <View style={styles.actions}>
-        <Button title="▶ Run now" onPress={runNow} loading={busy} />
-        <Button
-          title="Edit"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/automation/edit', params: { id: task.id } })}
-        />
-        <Button title="Delete" variant="danger" onPress={remove} />
-      </View>
-
-      <Section title="Instructions">
-        <View style={styles.instructions}>
+      <View style={styles.block}>
+        <AppText variant="label" tone="faint">
+          Instructions
+        </AppText>
+        <View style={[styles.instructions, { backgroundColor: colors.paper }]}>
           <AppText selectable>{task.instructions}</AppText>
         </View>
-      </Section>
+      </View>
 
       {task.always_allowed?.length ? (
         <Section
           title="Allowed without asking"
-          footer="Runs of this automation may do these without an approval card.">
+          footer="Standing approvals this automation may use. Everything else still asks first.">
           {task.always_allowed.map((rule, i) => (
             <ListRow
               key={rule.entry}
               title={rule.tool}
-              subtitle={rule.target}
+              subtitle={rule.target || undefined}
               last={i === (task.always_allowed?.length ?? 0) - 1}
               trailing={
                 <Button
@@ -188,18 +269,32 @@ export default function AutomationDetailScreen() {
         </Section>
       ) : null}
 
-      <Section title="Runs">
-        {runs.length === 0 ? (
-          <ListRow title="No runs yet." last />
-        ) : (
-          runs.map((r, i) => {
-            const isNew = seenAt !== null && r.started_at > seenAt;
-            const tone = RUN_TONE[r.status as keyof typeof RUN_TONE] ?? 'neutral';
-            return (
-              <ListRow
+      <View style={styles.block}>
+        <AppText variant="label" tone="faint">
+          Runs
+        </AppText>
+        <AppText variant="meta" tone="muted">
+          Each run is a live conversation. Open one to see what the coworker did and ask a
+          follow-up.
+        </AppText>
+        {failed ? (
+          <Banner
+            tone="danger"
+            title={`Failed ${failed.count} runs in a row`}
+            body={failed.last_error}
+          />
+        ) : null}
+        <View style={[styles.runs, { borderColor: colors.line }]}>
+          {runs.length === 0 ? (
+            <AppText tone="muted" style={styles.noRuns}>
+              No runs yet.
+            </AppText>
+          ) : (
+            runs.map((r, i) => (
+              <RunRow
                 key={r.run_id}
-                title={formatWhen(r.started_at)}
-                subtitle={runSubtitle(r)}
+                run={r}
+                isNew={seenAt !== null && r.started_at > seenAt}
                 last={i === runs.length - 1}
                 onPress={() => {
                   rememberLaunch(r.session_id, { workspace: task.workspace, agent: task.agent });
@@ -208,26 +303,44 @@ export default function AutomationDetailScreen() {
                     params: { id: r.session_id, title: task.title },
                   });
                 }}
-                trailing={
-                  <View style={styles.badges}>
-                    {isNew ? <Badge label="New" tone="accent" /> : null}
-                    <Badge label={r.status} tone={tone} />
-                  </View>
-                }
               />
-            );
-          })
-        )}
+            ))
+          )}
+        </View>
+      </View>
+
+      <Section>
+        <ListRow title="Delete automation" destructive onPress={remove} last />
       </Section>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: space.lg, gap: space.lg },
+  page: { padding: space.lg, paddingBottom: space.xxl, gap: space.xl },
   flex: { flex: 1 },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerButton: {
+    width: hitTarget,
+    height: hitTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hero: { gap: space.md },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   actions: { flexDirection: 'row', gap: space.sm },
-  instructions: { padding: space.lg },
-  badges: { flexDirection: 'row', gap: space.xs },
+  block: { gap: space.sm },
+  instructions: { padding: space.lg, borderRadius: radius.lg },
+  runs: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, overflow: 'hidden' },
+  noRuns: { padding: space.lg },
+  run: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  runText: { flex: 1, gap: space.xxs },
+  runHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  runWhen: { flexShrink: 1, fontWeight: '500' },
 });

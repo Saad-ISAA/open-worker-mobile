@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -89,20 +90,44 @@ export default function AutomationFormScreen() {
     }
   };
 
-  const input = [styles.input, type.body, { backgroundColor: colors.paper, color: colors.ink }];
+  const input = [
+    styles.input,
+    type.body,
+    { backgroundColor: colors.canvas, borderColor: colors.lineStrong, color: colors.ink },
+  ];
 
   return (
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: id ? 'Edit automation' : 'New automation' }} />
+      <Stack.Screen
+        options={{
+          title: id ? 'Edit automation' : 'New automation',
+          headerLeft: () => (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.back()}
+              hitSlop={12}
+              style={styles.cancel}>
+              <AppText tone="accent">Cancel</AppText>
+            </Pressable>
+          ),
+        }}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: colors.canvas }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.page}>
         {error ? <Banner tone="danger" title="Couldn't save" body={error} /> : null}
-        <View style={styles.field}>
+        {!id ? (
           <AppText variant="meta" tone="muted">
+            The server runs this on a schedule, even when no app is open. To pick a coworker or
+            folder, ask in a chat instead, for example “every Monday, summarise my inbox”.
+          </AppText>
+        ) : null}
+        <View style={styles.field}>
+          <AppText variant="label" tone="faint">
             Title
           </AppText>
           <TextInput
@@ -115,7 +140,7 @@ export default function AutomationFormScreen() {
           />
         </View>
         <View style={styles.field}>
-          <AppText variant="meta" tone="muted">
+          <AppText variant="label" tone="faint">
             Instructions
           </AppText>
           <TextInput
@@ -129,7 +154,7 @@ export default function AutomationFormScreen() {
           />
         </View>
         <View style={styles.field}>
-          <AppText variant="meta" tone="muted">
+          <AppText variant="label" tone="faint">
             At (24-hour time)
           </AppText>
           <TextInput
@@ -147,16 +172,21 @@ export default function AutomationFormScreen() {
             </AppText>
           ) : null}
         </View>
-        <SegmentedControl<Repeat>
-          accessibilityLabel="Repeat"
-          value={repeat}
-          onChange={setRepeat}
-          options={[
-            { value: 'daily', label: 'Every day' },
-            { value: 'weekdays', label: 'Weekdays' },
-            { value: 'weekends', label: 'Weekends' },
-          ]}
-        />
+        <View style={styles.field}>
+          <AppText variant="label" tone="faint">
+            Repeat
+          </AppText>
+          <SegmentedControl<Repeat>
+            accessibilityLabel="Repeat"
+            value={repeat}
+            onChange={setRepeat}
+            options={[
+              { value: 'daily', label: 'Every day' },
+              { value: 'weekdays', label: 'Weekdays' },
+              { value: 'weekends', label: 'Weekends' },
+            ]}
+          />
+        </View>
         {customCron ? (
           <Banner
             tone="warn"
@@ -166,7 +196,7 @@ export default function AutomationFormScreen() {
         ) : null}
         {!id ? (
           <View style={styles.field}>
-            <AppText variant="meta" tone="muted">
+            <AppText variant="label" tone="faint">
               Time zone
             </AppText>
             <SegmentedControl<'server' | 'phone'>
@@ -193,11 +223,13 @@ export default function AutomationFormScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  page: { padding: space.lg, gap: space.lg },
-  field: { gap: space.xs },
+  page: { padding: space.lg, paddingBottom: space.xxl, gap: space.lg },
+  field: { gap: space.xs + 2 },
+  cancel: { paddingHorizontal: space.sm, minHeight: hitTarget, justifyContent: 'center' },
   input: {
     minHeight: hitTarget,
-    borderRadius: radius.md,
+    borderRadius: radius.md + 2,
+    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
   },
