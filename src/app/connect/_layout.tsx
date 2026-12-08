@@ -1,6 +1,6 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 
-import { BackButton } from '@/components/back-button';
+import { BackButtonIfAny } from '@/components/back-button';
 import { useAppTheme } from '@/theme/theme-provider';
 
 export default function ConnectLayout() {
@@ -19,7 +19,7 @@ export default function ConnectLayout() {
           title: 'Servers',
           headerLargeTitle: true,
           // From More there is a way back; on first launch this is the starting screen.
-          headerLeft: () => (router.canGoBack() ? <BackButton fallback="/more" /> : null),
+          headerLeft: () => <BackButtonIfAny fallback="/more" />,
         }}
       />
       <Stack.Screen name="edit" options={{ title: 'Server' }} />

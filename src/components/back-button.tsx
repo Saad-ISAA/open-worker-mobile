@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router, useCanGoBack, type Href } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -26,3 +26,9 @@ export function BackButton({ label = 'Back', fallback }: { label?: string; fallb
 const styles = StyleSheet.create({
   button: { width: hitTarget, height: hitTarget, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** A back button only when there is a screen to go back to (not on a starting screen). */
+export function BackButtonIfAny({ fallback }: { fallback: Href }) {
+  const canGoBack = useCanGoBack();
+  return canGoBack ? <BackButton fallback={fallback} /> : null;
+}
