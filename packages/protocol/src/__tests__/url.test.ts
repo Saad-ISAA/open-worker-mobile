@@ -1,4 +1,4 @@
-import { normalizeServerUrl, wsUrlFromHttp } from '../url';
+import { normalizeServerUrl, transportRisk, wsUrlFromHttp } from '../url';
 
 describe('normalizeServerUrl', () => {
   it('adds http:// to a bare host and keeps the port', () => {
@@ -21,5 +21,30 @@ describe('wsUrlFromHttp', () => {
   it('maps http to ws and https to wss', () => {
     expect(wsUrlFromHttp('http://10.0.0.2:8765')).toBe('ws://10.0.0.2:8765');
     expect(wsUrlFromHttp('https://ow.example.ts.net')).toBe('wss://ow.example.ts.net');
+  });
+});
+
+describe('transportRisk', () => {
+  it.each([
+    ['https://ow.example.com', 'secure'],
+    ['https://100.70.1.2:8765', 'secure'],
+    ['http://192.168.1.10:8765', 'private_network'],
+    ['http://10.0.0.5', 'private_network'],
+    ['http://172.20.3.4', 'private_network'],
+    ['http://127.0.0.1:8765', 'private_network'],
+    ['http://localhost:8765', 'private_network'],
+    ['http://100.66.235.109:8765', 'private_network'],
+    ['http://box.tail1234.ts.net', 'private_network'],
+    ['http://my-mac.local:8765', 'private_network'],
+    ['http://nas:8765', 'private_network'],
+    ['http://[fd7a:115c:a1e0::1]:8765', 'private_network'],
+    ['http://[::1]:8765', 'private_network'],
+    ['http://ow.example.com', 'cleartext_public'],
+    ['http://8.8.8.8', 'cleartext_public'],
+    ['http://172.32.0.1', 'cleartext_public'],
+    ['http://100.128.0.1', 'cleartext_public'],
+    ['http://[2001:db8::1]', 'cleartext_public'],
+  ])('%s → %s', (url, risk) => {
+    expect(transportRisk(url)).toBe(risk);
   });
 });

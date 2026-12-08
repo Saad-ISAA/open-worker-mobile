@@ -2,7 +2,7 @@
  * Typed protocol for an unmodified OpenWorker server: URL helpers, wire types, the
  * transcript mapping and the card/frame builders shared by every screen.
  */
-export { normalizeServerUrl, wsUrlFromHttp } from './url';
+export { normalizeServerUrl, transportRisk, wsUrlFromHttp, type TransportRisk } from './url';
 export * from './types';
 export * from './wire';
 export * from './frames';
@@ -10,3 +10,4 @@ export * from './cardPayloads';
 export * from './client';
 export * from './session-socket';
 export { itemsFromMessages, userItemFromContent } from './itemsFromMessages';
+export * from './validate';

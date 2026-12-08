@@ -10,6 +10,7 @@ import { homedir } from 'os';
 import WebSocket from 'ws';
 
 import { createClient } from '../client';
+import { validateServer } from '../validate';
 import {
   NATIVE_WS_ORIGIN,
   SessionSocket,
@@ -137,5 +138,20 @@ live('live session socket', () => {
       NATIVE_WS_ORIGIN,
     );
     expect(res.opened).toBe(false);
+  });
+
+  it('validateServer passes every step against the real server', async () => {
+    const r = await validateServer(url!, token, {
+      fetch: nodeFetch,
+      createSocket: (u, p, h) => new WebSocket(u, p, { headers: h }) as unknown as SocketLike,
+    });
+    expect(r.steps.map((s) => s.status)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
+    expect(r.ok).toBe(true);
+    expect(typeof r.anyModelReady).toBe('boolean');
+  }, 30_000);
+
+  it('validateServer names a wrong token', async () => {
+    const r = await validateServer(url!, 'f'.repeat(32), { fetch: nodeFetch });
+    expect(r.failure).toBe('bad_token');
   });
 });
