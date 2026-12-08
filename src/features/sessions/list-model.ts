@@ -1,7 +1,7 @@
 import { parseServerTime, type SessionInfo } from '@openworker-mobile/protocol';
 
 export interface SessionSection {
-  key: 'pinned' | 'recent' | 'archived';
+  key: 'waiting' | 'pinned' | 'recent' | 'archived';
   title: string;
   data: SessionInfo[];
 }
@@ -28,16 +28,23 @@ export function matchesQuery(s: SessionInfo, query: string): boolean {
   return [s.title || s.session_id, s.agent].some((v) => (v ?? '').toLowerCase().includes(q));
 }
 
-/** Pinned, then Recent, then Archived (collapsed by the screen); each newest first. */
+/**
+ * Needs you (sessions with prompts waiting), then Pinned, then Recent, then Archived
+ * (collapsed by the screen); each newest first. A session shows in one section only.
+ */
 export function sectionSessions(
   sessions: SessionInfo[],
   opts: { query?: string; showArchived?: boolean } = {},
 ): SessionSection[] {
   const rows = visibleSessions(sessions).filter((s) => matchesQuery(s, opts.query ?? ''));
-  const pinned = rows.filter((s) => s.pinned && !s.archived).sort(newestFirst);
-  const recent = rows.filter((s) => !s.pinned && !s.archived).sort(newestFirst);
+  const live = rows.filter((s) => !s.archived);
+  const waiting = live.filter((s) => (s.attention ?? 0) > 0).sort(newestFirst);
+  const settled = live.filter((s) => !((s.attention ?? 0) > 0));
+  const pinned = settled.filter((s) => s.pinned).sort(newestFirst);
+  const recent = settled.filter((s) => !s.pinned).sort(newestFirst);
   const archived = rows.filter((s) => s.archived).sort(newestFirst);
   const out: SessionSection[] = [];
+  if (waiting.length) out.push({ key: 'waiting', title: 'Needs you', data: waiting });
   if (pinned.length) out.push({ key: 'pinned', title: 'Pinned', data: pinned });
   if (recent.length) out.push({ key: 'recent', title: 'Recent', data: recent });
   if (archived.length)

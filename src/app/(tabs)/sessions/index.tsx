@@ -1,11 +1,23 @@
 import { ApiError, type SessionInfo } from '@openworker-mobile/protocol';
-import { router, Stack } from 'expo-router';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  RefreshControl,
+  SectionList,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
 import { TextPrompt } from '@/components/text-prompt';
-import { AppText, Banner, Button, EmptyState, ErrorState, Skeleton } from '@/components/ui';
+import { AppText, Banner, EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
+import { ServerSwitcherButton } from '@/features/servers/server-switcher';
 import {
   deleteSession,
   listSessions,
@@ -13,10 +25,12 @@ import {
   setArchived,
   setPinned,
 } from '@/features/sessions/api';
-import { compactAge, sectionSessions, waitingCount } from '@/features/sessions/list-model';
+import { compactAge, sectionSessions } from '@/features/sessions/list-model';
 import { usePolled } from '@/hooks/use-polled';
 import { useAppTheme } from '@/theme/theme-provider';
-import { hitTarget, space } from '@/theme/tokens';
+import { hitTarget, radius, space } from '@/theme/tokens';
+
+const LOGO = require('@/assets/images/logo-mark.png');
 
 const POLL_MS = 5000;
 
@@ -37,40 +51,43 @@ function SessionRow({
   const { colors } = useAppTheme();
   const working = session.liveness === 'working';
   const sleeping = session.liveness === 'sleeping';
-  const waiting = (session.attention ?? 0) > 0;
-  const status = [working && 'working now', sleeping && 'sleeping', waiting && 'waiting for you']
-    .filter(Boolean)
-    .join(', ');
+  const attention = session.attention ?? 0;
+  const waiting = attention > 0;
+  const dot = waiting
+    ? colors.accent
+    : working
+      ? colors.okDot
+      : sleeping
+        ? colors.faint
+        : colors.lineStrong;
+  const origin = session.origin_label ? `from ${session.origin_label}` : null;
+  const detail = waiting
+    ? `Waiting for you${attention > 1 ? ` · ${attention} items` : ''}`
+    : [working ? 'Working' : sleeping ? 'Sleeping' : null, session.agent, origin]
+        .filter(Boolean)
+        .join(' · ');
+  const title = session.title || 'New session';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${session.title || 'New session'}${status ? `, ${status}` : ''}`}
+      accessibilityLabel={`${title}, ${detail}`}
       accessibilityHint="Opens the session. Long press for more actions."
       onPress={onPress}
       onLongPress={onLongPress}
-      style={({ pressed }) => [
-        styles.row,
-        { borderBottomColor: colors.line },
-        pressed && { backgroundColor: colors.chromePressed },
-      ]}>
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.chromePressed }]}>
+      <View style={[styles.dot, { backgroundColor: dot }]} />
       <View style={styles.rowText}>
-        <AppText numberOfLines={1}>
-          {session.pinned ? '📌 ' : ''}
-          {session.title || 'New session'}
+        <View style={styles.rowTop}>
+          <AppText numberOfLines={1} style={styles.rowTitle}>
+            {title}
+          </AppText>
+          <AppText variant="meta" tone="faint">
+            {compactAge(session.updated_at)}
+          </AppText>
+        </View>
+        <AppText variant="meta" tone={waiting ? 'warn' : 'muted'} numberOfLines={1}>
+          {detail}
         </AppText>
-        <AppText variant="meta" tone="muted" numberOfLines={1}>
-          {[session.agent, session.origin_label && `from ${session.origin_label}`]
-            .filter(Boolean)
-            .join(' · ')}
-        </AppText>
-      </View>
-      <AppText variant="meta" tone="faint">
-        {compactAge(session.updated_at)}
-      </AppText>
-      <View style={styles.indicators}>
-        {working ? <View style={[styles.dot, { backgroundColor: colors.accent }]} /> : null}
-        {sleeping ? <View style={[styles.dot, { backgroundColor: colors.faint }]} /> : null}
-        {waiting ? <View style={[styles.dot, { backgroundColor: colors.warnInk }]} /> : null}
       </View>
     </Pressable>
   );
@@ -82,16 +99,17 @@ export default function SessionsScreen() {
   const client = active.status === 'ready' ? active.client : null;
   const fetcher = useMemo(() => (client ? () => listSessions(client) : null), [client]);
   const { data, error, loading, refreshing, refresh } = usePolled(fetcher, POLL_MS);
+  const insets = useSafeAreaInsets();
   const [showArchived, setShowArchived] = useState(false);
+  const [query, setQuery] = useState('');
   const [renaming, setRenaming] = useState<SessionInfo | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const sessions = useMemo(() => data ?? [], [data]);
   const sections = useMemo(
-    () => sectionSessions(sessions, { showArchived }),
-    [sessions, showArchived],
+    () => sectionSessions(sessions, { showArchived, query }),
+    [sessions, showArchived, query],
   );
-  const waiting = waitingCount(sessions);
 
   const act = useCallback(
     async (fn: () => Promise<unknown>) => {
@@ -142,38 +160,45 @@ export default function SessionsScreen() {
   const open = (s: SessionInfo) =>
     router.push({ pathname: '/session/[id]', params: { id: s.session_id, title: s.title ?? '' } });
   const newSession = () => router.push('/session/new');
-  const serverName = active.status === 'ready' ? active.server.name : 'Sessions';
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: 'Sessions',
-          headerLeft: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Server: ${serverName}. Switch server`}
-              onPress={() => router.push('/connect')}
-              hitSlop={8}>
-              <AppText tone="accent" variant="ui" numberOfLines={1}>
-                {serverName}
-              </AppText>
-            </Pressable>
-          ),
-          headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="New session"
-              onPress={newSession}
-              hitSlop={8}>
-              <AppText tone="accent" variant="heading">
-                ＋
-              </AppText>
-            </Pressable>
-          ),
-        }}
-      />
-      {loading && !data ? (
+    <View style={[styles.screen, { backgroundColor: colors.chrome }]}>
+      <View style={[styles.top, { paddingTop: insets.top + space.xs }]}>
+        <View style={styles.brand}>
+          <Image source={LOGO} style={styles.logo} accessibilityLabel="OpenWorker" />
+          <AppText variant="heading" style={styles.wordmark} accessibilityRole="header">
+            OpenWorker
+          </AppText>
+          <View style={styles.flex} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="New session"
+            onPress={newSession}
+            style={({ pressed }) => [
+              styles.iconButton,
+              pressed && { backgroundColor: colors.chromePressed },
+            ]}>
+            <Icon name="compose" size={22} color={colors.ink} />
+          </Pressable>
+        </View>
+        {active.status === 'ready' ? <ServerSwitcherButton server={active.server} /> : null}
+        <View style={[styles.search, { backgroundColor: colors.solid }]}>
+          <Icon name="search" size={15} color={colors.faint} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search sessions"
+            placeholderTextColor={colors.placeholder}
+            accessibilityLabel="Search sessions"
+            autoCorrect={false}
+            autoCapitalize="none"
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+            style={[styles.searchInput, { color: colors.ink }]}
+          />
+        </View>
+      </View>
+            {loading && !data ? (
         <View style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
             <View key={i} style={styles.skeletonRow}>
@@ -189,10 +214,11 @@ export default function SessionsScreen() {
           sections={sections}
           keyExtractor={(s) => s.session_id}
           contentInsetAdjustmentBehavior="automatic"
-          style={{ backgroundColor: colors.canvas }}
+          keyboardDismissMode="on-drag"
+          style={[styles.list, { backgroundColor: colors.canvas, borderTopColor: colors.line }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListHeaderComponent={
-            <View style={styles.header}>
+            <View style={error || actionError ? styles.header : null}>
               {error ? (
                 <Banner
                   tone="warn"
@@ -202,13 +228,6 @@ export default function SessionsScreen() {
               ) : null}
               {actionError ? (
                 <Banner tone="danger" title="That didn't work" body={actionError} />
-              ) : null}
-              {waiting > 0 ? (
-                <Button
-                  title={`${waiting} waiting for you`}
-                  variant="secondary"
-                  onPress={() => router.push('/inbox')}
-                />
               ) : null}
             </View>
           }
@@ -239,11 +258,15 @@ export default function SessionsScreen() {
             />
           )}
           ListEmptyComponent={
-            <EmptyState
-              title="No sessions yet"
-              body="Start a session to work with a coworker on this server."
-              action={{ label: 'New session', onPress: newSession }}
-            />
+            query.trim() ? (
+              <EmptyState title="No matches" body={`No session matches “${query.trim()}”.`} />
+            ) : (
+              <EmptyState
+                title="No sessions yet"
+                body="Start a session to work with a coworker on this server."
+                action={{ label: 'New session', onPress: newSession }}
+              />
+            )
           }
         />
       )}
@@ -261,25 +284,49 @@ export default function SessionsScreen() {
           }}
         />
       ) : null}
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { padding: space.lg, gap: space.md },
-  sectionHeader: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs },
-  row: {
-    minHeight: hitTarget + 16,
+  screen: { flex: 1 },
+  flex: { flex: 1 },
+  top: { paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.md },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
+  logo: { width: 30, height: 30 },
+  wordmark: { fontWeight: '700', letterSpacing: -0.3 },
+  iconButton: {
+    width: hitTarget,
+    height: hitTarget,
+    borderRadius: radius.md + 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -space.sm,
+  },
+  search: {
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
   },
+  searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
+  list: { borderTopWidth: StyleSheet.hairlineWidth },
+  header: { padding: space.lg, gap: space.md },
+  sectionHeader: { paddingHorizontal: space.xl - 4, paddingTop: space.lg, paddingBottom: space.xs },
+  row: {
+    minHeight: hitTarget + 16,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.md,
+    paddingHorizontal: space.xl - 4,
+    paddingVertical: space.md - 2,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 8 },
   rowText: { flex: 1, gap: space.xxs },
-  indicators: { flexDirection: 'row', gap: space.xs, minWidth: 8 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  skeletons: { padding: space.lg, gap: space.xl, paddingTop: 140 },
+  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  rowTitle: { flex: 1, fontWeight: '500' },
+  skeletons: { padding: space.lg, gap: space.xl },
   skeletonRow: { gap: space.sm },
 });

@@ -11,8 +11,11 @@ import {
   View,
 } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon } from '@/components/icon';
 import { Markdown } from '@/components/markdown';
-import { AppText, Banner, Button, Chip } from '@/components/ui';
+import { AppText, Banner } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
 import { finalizeRun } from '@/features/automations/api';
@@ -25,7 +28,15 @@ import { SkillPicker } from '@/features/session/skill-picker';
 import { getSessionSkills, slashQuery, type SessionSkill } from '@/features/session/skills';
 import { useSession } from '@/features/session/use-session';
 import { useAppTheme } from '@/theme/theme-provider';
-import { hitTarget, radius, space } from '@/theme/tokens';
+import { fonts, hitTarget, radius, space } from '@/theme/tokens';
+
+/** The session mode as the desktop's composer names it. */
+function modeLabel(mode: string | undefined): string {
+  if (mode === 'auto') return 'Runs without asking';
+  if (mode === 'plan') return 'Plan first';
+  if (mode === 'interactive') return 'Asks first';
+  return mode ?? '';
+}
 
 const CARD_KINDS = new Set<Item['kind']>([
   'approval',
@@ -44,6 +55,7 @@ type Row =
 
 export default function SessionScreen() {
   const { colors, type } = useAppTheme();
+  const insets = useSafeAreaInsets();
   // Only the id and a display title come from the route; see created-sessions.ts.
   const params = useLocalSearchParams<{ id: string; title?: string }>();
   const active = useActiveServer();
@@ -149,6 +161,13 @@ export default function SessionScreen() {
           ? { tone: 'danger' as const, title: 'The server rejected the token' }
           : null;
 
+  const canSend = (!!draft.trim() || !!pinnedSkill) && live;
+  const headerStatus: { label: string; tone: 'ok' | 'warn' | 'faint' } | null = state.running
+    ? { label: 'Working', tone: 'ok' }
+    : status === 'connecting' || status === 'reconnecting'
+      ? { label: 'Connecting…', tone: 'faint' }
+      : null;
+
   const submit = () => {
     if (send(draft, pinnedSkill ?? undefined)) {
       setDraft('');
@@ -172,26 +191,38 @@ export default function SessionScreen() {
         options={{
           title: params.title || 'Session',
           headerLargeTitle: false,
+          headerTitle: () => (
+            <View style={styles.headerTitle}>
+              <AppText variant="ui" numberOfLines={1} style={styles.headerTitleText}>
+                {params.title || 'Session'}
+              </AppText>
+              {headerStatus ? (
+                <AppText variant="label" tone={headerStatus.tone}>
+                  {headerStatus.label}
+                </AppText>
+              ) : null}
+            </View>
+          ),
           // A session opened from "New session" is the first screen of its stack, so the
           // native back button is missing: always offer a way back to the list.
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
-              hitSlop={8}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/sessions'))}>
-              <AppText tone="accent">‹ Back</AppText>
+              accessibilityLabel="Back to sessions"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/sessions'))}
+              style={styles.headerButton}>
+              <Icon name="back" size={20} color={colors.ink} />
             </Pressable>
           ),
           headerRight: () => (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Files in this session"
-              hitSlop={8}
               onPress={() =>
                 router.push({ pathname: '/session/files', params: { id: params.id } })
-              }>
-              <AppText tone="accent">Files</AppText>
+              }
+              style={styles.headerButton}>
+              <Icon name="file" size={20} color={colors.ink} />
             </Pressable>
           ),
         }}
@@ -256,54 +287,94 @@ export default function SessionScreen() {
           ) : undefined
         }
       />
-      <View
-        style={[styles.composer, { borderTopColor: colors.line, backgroundColor: colors.chrome }]}>
-        {state.facts.model ? (
-          <AppText variant="label" tone="faint">
-            {[state.facts.agent, state.facts.model, state.facts.mode].filter(Boolean).join(' · ')}
-          </AppText>
-        ) : null}
-        {pinnedSkill ? (
-          <View style={styles.chipRow}>
-            <Chip label={`/${pinnedSkill}  ✕`} selected onPress={() => setPinnedSkill(null)} />
-          </View>
-        ) : null}
-        <View style={styles.composerRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Use a skill"
-            hitSlop={6}
-            onPress={() => openPicker()}
-            style={[styles.skillButton, { backgroundColor: colors.paper }]}>
-            <AppText tone="accent" variant="heading">
-              /
-            </AppText>
-          </Pressable>
+      <View style={[styles.composerWrap, { paddingBottom: insets.bottom + space.sm }]}>
+        <View
+          style={[
+            styles.composer,
+            { backgroundColor: colors.panel, borderColor: colors.line, shadowColor: colors.ink },
+          ]}>
+          {state.facts.model || pinnedSkill ? (
+            <View style={styles.chipRow}>
+              {state.facts.agent ? (
+                <View style={[styles.chip, { backgroundColor: colors.paper, borderColor: colors.line }]}>
+                  <AppText variant="meta" tone="muted" numberOfLines={1}>
+                    {state.facts.agent}
+                  </AppText>
+                </View>
+              ) : null}
+              {state.facts.model ? (
+                <View style={[styles.chip, { backgroundColor: colors.paper, borderColor: colors.line }]}>
+                  <AppText variant="meta" tone="muted" numberOfLines={1}>
+                    {state.facts.model.replace(/^[^:]+:/, '')}
+                  </AppText>
+                </View>
+              ) : null}
+              {pinnedSkill ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Skill ${pinnedSkill}. Remove`}
+                  onPress={() => setPinnedSkill(null)}
+                  hitSlop={6}
+                  style={[styles.chip, styles.skillChip, { backgroundColor: colors.accentSoft }]}>
+                  <AppText variant="meta" tone="accent" style={styles.medium}>
+                    /{pinnedSkill}
+                  </AppText>
+                  <Icon name="close" size={11} color={colors.accent} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
           <TextInput
             value={draft}
             onChangeText={onDraftChange}
-            placeholder={state.running ? 'Wait for the reply to finish…' : 'Message'}
+            placeholder={state.running ? 'Wait for the reply to finish…' : 'Reply to the coworker…'}
             placeholderTextColor={colors.placeholder}
             accessibilityLabel="Message"
             // Commands, paths and names get mangled by autocorrect ("ls" → "Les").
             autoCorrect={false}
             multiline
-            style={[styles.input, type.body, { backgroundColor: colors.paper, color: colors.ink }]}
+            style={[styles.input, type.body, { color: colors.ink }]}
           />
-          {state.running ? (
-            <Button
-              title="Stop"
-              variant="danger"
-              onPress={() => void stop()}
-              accessibilityHint="Stops the current reply"
-            />
-          ) : (
-            <Button
-              title="Send"
-              onPress={submit}
-              disabled={(!draft.trim() && !pinnedSkill) || !live}
-            />
-          )}
+          <View style={styles.composerBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Use a skill"
+              onPress={() => openPicker()}
+              style={({ pressed }) => [
+                styles.barButton,
+                pressed && { backgroundColor: colors.chromePressed },
+              ]}>
+              <AppText tone="muted" style={styles.slash}>
+                /
+              </AppText>
+            </Pressable>
+            <AppText variant="label" tone="faint" style={styles.mode} numberOfLines={1}>
+              {modeLabel(state.facts.mode)}
+            </AppText>
+            {state.running ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Stop"
+                accessibilityHint="Stops the current reply"
+                onPress={() => void stop()}
+                style={[styles.sendButton, { backgroundColor: colors.ink }]}>
+                <Icon name="stop" size={14} color={colors.canvas} />
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Send"
+                accessibilityState={{ disabled: !canSend }}
+                disabled={!canSend}
+                onPress={submit}
+                style={[
+                  styles.sendButton,
+                  { backgroundColor: canSend ? colors.accent : colors.lineStrong },
+                ]}>
+                <Icon name="send" size={17} color={colors.onAccent} />
+              </Pressable>
+            )}
+          </View>
         </View>
       </View>
       <SkillPicker
@@ -330,29 +401,56 @@ const styles = StyleSheet.create({
   list: { padding: space.lg, gap: space.md, flexGrow: 1 },
   streaming: { gap: space.xs },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: space.xxl },
+  headerTitle: { alignItems: 'center', maxWidth: 240 },
+  headerTitleText: { fontWeight: '600' },
+  headerButton: { width: hitTarget, height: hitTarget, alignItems: 'center', justifyContent: 'center' },
+  medium: { fontWeight: '500' },
+  composerWrap: { paddingHorizontal: space.md, paddingTop: space.xs },
   composer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: space.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     paddingTop: space.sm,
-    paddingBottom: space.lg,
-    gap: space.xs,
+    paddingHorizontal: space.sm,
+    paddingBottom: space.sm,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  chipRow: { flexDirection: 'row' },
-  skillButton: {
-    width: hitTarget,
-    height: hitTarget,
-    borderRadius: radius.lg,
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2, paddingHorizontal: space.xs },
+  chip: {
+    height: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.sm + 2,
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    maxWidth: 200,
+  },
+  skillChip: { borderWidth: 0 },
+  input: {
+    minHeight: 40,
+    maxHeight: 160,
+    paddingHorizontal: space.xs,
+    paddingTop: space.sm,
+    paddingBottom: space.xs,
+  },
+  composerBar: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  barButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
-  input: {
-    flex: 1,
-    minHeight: hitTarget,
-    maxHeight: 160,
-    borderRadius: radius.lg,
-    paddingHorizontal: space.md,
-    paddingTop: space.md,
-    paddingBottom: space.md,
+  slash: { fontFamily: fonts.mono, fontSize: 18 },
+  mode: { flex: 1, textAlign: 'right', paddingRight: space.xs },
+  sendButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

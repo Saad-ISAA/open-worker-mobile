@@ -36,22 +36,25 @@ describe('sessions list model', () => {
     expect(visibleSessions(rows).map((r) => r.session_id)).toEqual(['a', 'b', 'p', 'x']);
   });
 
-  it('groups pinned, recent (newest first) and collapsed archived', () => {
+  it('groups needs-you, pinned, recent (newest first) and collapsed archived', () => {
     const sections = sectionSessions(rows);
     expect(sections.map((x) => [x.key, x.data.map((r) => r.session_id)])).toEqual([
+      ['waiting', ['b']],
       ['pinned', ['p']],
-      ['recent', ['b', 'a']],
+      ['recent', ['a']],
       ['archived', []],
     ]);
-    expect(sections[2].title).toBe('Archived (1)');
-    expect(sectionSessions(rows, { showArchived: true })[2].data).toHaveLength(1);
+    expect(sections[0].title).toBe('Needs you');
+    expect(sections[3].title).toBe('Archived (1)');
+    expect(sectionSessions(rows, { showArchived: true })[3].data).toHaveLength(1);
   });
 
   it('searches title and coworker', () => {
     expect(matchesQuery(s('t', { title: 'Quarterly report' }), 'REPORT')).toBe(true);
     expect(matchesQuery(s('t', { agent: 'researcher' }), 'search')).toBe(true);
     expect(matchesQuery(s('t'), 'nope')).toBe(false);
-    expect(sectionSessions(rows, { query: 'b' }).map((x) => x.key)).toEqual(['recent']);
+    expect(sectionSessions(rows, { query: 'b' }).map((x) => x.key)).toEqual(['waiting']);
+    expect(sectionSessions(rows, { query: 'a' }).map((x) => x.key)).toEqual(['recent']);
   });
 
   it('counts waiting items outside the archive', () => {

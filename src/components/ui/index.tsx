@@ -36,6 +36,7 @@ export function AppText({
   children,
   numberOfLines,
   selectable,
+  accessibilityRole,
 }: {
   variant?: keyof TypeScale;
   tone?: Tone;
@@ -43,6 +44,7 @@ export function AppText({
   children: ReactNode;
   numberOfLines?: number;
   selectable?: boolean;
+  accessibilityRole?: 'header' | 'text';
 }) {
   const { colors, type } = useAppTheme();
   const color = {
@@ -59,6 +61,7 @@ export function AppText({
     <Text
       numberOfLines={numberOfLines}
       selectable={selectable}
+      accessibilityRole={accessibilityRole}
       style={[type[variant], variant === 'mono' && { fontFamily: fonts.mono }, { color }, style]}>
       {children}
     </Text>
