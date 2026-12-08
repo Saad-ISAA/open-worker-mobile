@@ -194,7 +194,8 @@ export function ModeSheet({
                   <View style={styles.flex}>
                     <AppText>Answer for me while I’m away</AppText>
                     <AppText variant="meta" tone="muted">
-                      The server answers on your behalf instead of waiting.
+                      Questions get a safe default answer and requests are answered by rule;
+                      anything only you could approve is refused.
                     </AppText>
                   </View>
                   <Toggle
@@ -203,7 +204,7 @@ export function ModeSheet({
                       on
                         ? confirmThen(
                             'Answer for you while you’re away?',
-                            'The server will answer this session’s approvals and questions on your behalf. Every answer is recorded.',
+                            'Questions get a safe default answer and requests are answered by rule; anything only you could approve is refused. Every answer is recorded.',
                             'Answer for me',
                             () => void setAttendance('auto'),
                           )
