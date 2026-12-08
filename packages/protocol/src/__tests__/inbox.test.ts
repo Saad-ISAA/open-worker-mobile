@@ -39,6 +39,8 @@ describe('resolutionForFrame', () => {
       '{"approved":true,"feedback":"","enable_chat":false,"members":[]}',
     );
     expect(resolutionForFrame({ type: 'interrupt' })).toBeNull();
+    // Decisions without a checked Inbox equivalent go over the socket.
+    expect(resolutionForFrame(approvalMessage('readonly_session'))).toBeNull();
   });
 
   it('never forwards an unlisted plan mode', () => {
@@ -55,20 +57,24 @@ describe('findPendingRow', () => {
   const rows = [
     row({ id: 'a', tool_call_id: 'c1' }),
     row({ id: 'b', kind: 'question' }),
-    row({ id: 'c', state: 'resolved', kind: 'plan' }),
+    row({ id: 't', kind: 'plan', tool_call_id: 'c2', data: { gate: 'team' } }),
   ];
-  it('matches by tool call id, else a unique pending row of the kind', () => {
+  it('matches only by tool call id, kind and gate', () => {
     expect(findPendingRow(rows, { toolCallId: 'c1', kind: 'approval' })?.id).toBe('a');
     expect(findPendingRow(rows, { toolCallId: 'zz', kind: 'approval' })).toBeNull();
-    expect(findPendingRow(rows, { kind: 'question' })?.id).toBe('b');
-    expect(findPendingRow(rows, { kind: 'plan' })).toBeNull();
+    expect(findPendingRow(rows, { toolCallId: 'c1', kind: 'question' })).toBeNull();
+    expect(findPendingRow(rows, { toolCallId: 'c2', kind: 'plan', gate: 'team' })?.id).toBe('t');
+    expect(findPendingRow(rows, { toolCallId: 'c2', kind: 'plan', gate: 'items' })).toBeNull();
+  });
+  it('never guesses a row for a card without a tool call id', () => {
+    expect(findPendingRow(rows, { kind: 'question' })).toBeNull();
   });
 });
 
 describe('resolveInboxItem', () => {
   it('posts the resolution and reports a lost race', async () => {
     const bodies: string[] = [];
-    let ok = true;
+    let ok: boolean | undefined = true;
     const client = createClient({
       baseUrl: 'https://a.example',
       token: 't'.repeat(32),
@@ -80,6 +86,10 @@ describe('resolveInboxItem', () => {
     expect(await resolveInboxItem(client, { id: 'x/1' }, 'deny')).toBe('resolved');
     ok = false;
     expect(await resolveInboxItem(client, { id: 'x/1' }, 'deny')).toBe('already_answered');
+    ok = undefined;
+    await expect(resolveInboxItem(client, { id: 'x/1' }, 'deny')).rejects.toThrow(
+      'did not confirm',
+    );
     expect(bodies[0]).toBe('https://a.example/v1/inbox/x%2F1/resolve {"resolution":"deny"}');
   });
 });

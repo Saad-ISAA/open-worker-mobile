@@ -150,6 +150,7 @@ export function useSession({
           const row = findPendingRow(rows, {
             kind,
             toolCallId: 'toolCallId' in card ? card.toolCallId : undefined,
+            gate: card.kind === 'teamreq' ? 'team' : card.kind === 'itemsreq' ? 'items' : 'plan',
           });
           if (row) {
             const outcome = await resolveInboxItem(client, row, resolution);

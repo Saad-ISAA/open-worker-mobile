@@ -15,11 +15,15 @@ import type { OpenWorkerClient } from './client';
 import { PLAN_APPROVAL_MODES, type ClientFrame } from './frames';
 import type { InboxItem } from './wire';
 
+const INBOX_APPROVAL_DECISIONS = new Set<string>(['once', 'deny', 'always_task']);
+
 /** The Inbox resolution string that answers a prompt the same way the socket frame would. */
 export function resolutionForFrame(frame: ClientFrame): string | null {
   switch (frame.type) {
     case 'approval':
-      return frame.decision;
+      // Only the decisions the desktop Inbox sends; the rest have no checked Inbox
+      // equivalent and go over the session socket instead.
+      return INBOX_APPROVAL_DECISIONS.has(frame.decision) ? frame.decision : null;
     case 'question_response':
       return questionGateResolution(frame.answer);
     case 'directory_response':
@@ -49,6 +53,13 @@ export function resolutionForFrame(frame: ClientFrame): string | null {
 
 export type ResolveOutcome = 'resolved' | 'already_answered';
 
+export class UnconfirmedResolveError extends Error {
+  constructor() {
+    super('The server did not confirm the answer');
+    this.name = 'UnconfirmedResolveError';
+  }
+}
+
 /** Resolves one prompt. `already_answered` means another device (or the agent) got there first. */
 export async function resolveInboxItem(
   client: OpenWorkerClient,
@@ -60,7 +71,10 @@ export async function resolveInboxItem(
     { resolution },
     { machineId: item.machine, allowOkFalse: true },
   );
-  return r?.ok === false ? 'already_answered' : 'resolved';
+  if (r?.ok === true) return 'resolved';
+  if (r?.ok === false) return 'already_answered';
+  // Anything else: do not claim success.
+  throw new UnconfirmedResolveError();
 }
 
 export function listPendingInbox(
@@ -74,16 +88,24 @@ export function listPendingInbox(
     .then((r) => (Array.isArray(r?.items) ? r.items : []));
 }
 
+/** Which gate a plan-kind row carries: team and work-items gates are plan rows too. */
+export type PlanGate = 'plan' | 'team' | 'items';
+
 /**
- * The pending Inbox row behind a live card: matched by tool call id when the card has one,
- * else the only pending row of that kind (the server keeps one pending prompt per session).
+ * The pending Inbox row behind a live card, matched only by its tool call id (and, for plan
+ * rows, the gate type). A card without a tool call id is never matched: guessing by kind
+ * could answer a different prompt, so such cards use the session socket.
  */
 export function findPendingRow(
   rows: InboxItem[],
-  card: { toolCallId?: string; kind: InboxItem['kind'] },
+  card: { toolCallId?: string; kind: InboxItem['kind']; gate?: PlanGate },
 ): InboxItem | null {
-  const pending = rows.filter((r) => r.state === 'pending');
-  if (card.toolCallId) return pending.find((r) => r.tool_call_id === card.toolCallId) ?? null;
-  const sameKind = pending.filter((r) => r.kind === card.kind);
-  return sameKind.length === 1 ? sameKind[0] : null;
+  if (!card.toolCallId) return null;
+  const row = rows.find((r) => r.state === 'pending' && r.tool_call_id === card.toolCallId);
+  if (!row || row.kind !== card.kind) return null;
+  if (row.kind === 'plan') {
+    const gate = row.data?.gate === 'team' ? 'team' : row.data?.gate === 'items' ? 'items' : 'plan';
+    if (gate !== (card.gate ?? 'plan')) return null;
+  }
+  return row;
 }
