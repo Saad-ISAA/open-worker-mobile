@@ -2,7 +2,6 @@ import {
   connectorResponseMessage,
   directoryResponseMessage,
   itemsResponseMessage,
-  planResponseMessage,
   teamResponseMessage,
   toolResponseMessage,
   type ApprovalDecision,
@@ -16,6 +15,7 @@ import { AppText, Badge, Button } from '@/components/ui';
 import { useAppTheme } from '@/theme/theme-provider';
 
 import { ArgsBlock, RiskFacts } from './approval-parts';
+import { PlanCardBody } from './plan-card';
 import { QuestionCardBody } from './question-card';
 import { StepLine, ThinkingBlock } from './turn-group';
 import { hitTarget, radius, space } from '@/theme/tokens';
@@ -244,16 +244,10 @@ export function TranscriptItem({
     case 'planreq':
       return (
         <Card title="Plan to approve">
-          <AppText selectable>{item.plan}</AppText>
-          <Decision
-            stale={!actionable}
-            resolved={item.resolved}
-            yes="Approve"
-            no="Send back"
-            onYes={() =>
-              actions.respond(index, planResponseMessage(true, 'interactive'), 'approved')
-            }
-            onNo={() => actions.respond(index, planResponseMessage(false), 'rejected')}
+          <PlanCardBody
+            item={item}
+            actionable={actionable}
+            onRespond={(frame, resolved) => actions.respond(index, frame, resolved)}
           />
         </Card>
       );
