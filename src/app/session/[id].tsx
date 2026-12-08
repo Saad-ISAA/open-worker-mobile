@@ -13,7 +13,7 @@ import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
 import { ModeSheet } from '@/features/session/mode-sheet';
 import { ModelSheet } from '@/features/session/model-sheet';
-import { canonicalMode, modeLabel } from '@/features/session/modes';
+import { isCautionMode, modeLabel } from '@/features/session/modes';
 import { ThinkingBlock, TurnGroup } from '@/features/session/turn-group';
 import { isNearBottom } from '@/features/session/stick-to-bottom';
 import { groupTranscript, type Indexed, type TurnItem } from '@/features/session/turns';
@@ -395,7 +395,7 @@ export default function SessionScreen() {
                 style={styles.modeButton}>
                 <AppText
                   variant="label"
-                  tone={canonicalMode(state.facts.mode) === 'bypass-approvals' ? 'warn' : 'faint'}
+                  tone={isCautionMode(state.facts.mode) ? 'warn' : 'faint'}
                   style={styles.mode}
                   numberOfLines={1}>
                   {modeLabel(state.facts.mode)}
@@ -453,6 +453,7 @@ export default function SessionScreen() {
       />
       <ModeSheet
         visible={modeOpen}
+        sessionId={params.id}
         current={state.facts.mode}
         onPick={(mode) => setMode(mode)}
         onClose={() => setModeOpen(false)}

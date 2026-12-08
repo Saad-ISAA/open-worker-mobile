@@ -41,8 +41,16 @@ export function canonicalMode(mode: string | undefined): string | undefined {
   return mode === 'auto' ? 'bypass-approvals' : mode;
 }
 
+/** A mode where actions run without asking: shown in the warning colour. */
+export function isCautionMode(mode: string | undefined): boolean {
+  const m = canonicalMode(mode);
+  return m === 'bypass-approvals' || m === 'dangerously-bypass-approvals';
+}
+
 export function modeLabel(mode: string | undefined): string {
   const m = canonicalMode(mode);
+  // Only a server started with a special flag can be in this mode; the app never offers it.
+  if (m === 'dangerously-bypass-approvals') return 'Dangerous bypass (set on the server)';
   if (m === 'plan') return 'Plan';
   if (m === 'custom') return 'Custom';
   return MODE_OPTIONS.find((o) => o.value === m)?.label ?? m ?? '';

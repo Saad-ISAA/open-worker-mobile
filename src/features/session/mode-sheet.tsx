@@ -4,7 +4,7 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { AppText } from '@/components/ui';
+import { AppText, Toggle } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { useAppTheme } from '@/theme/theme-provider';
 import { hitTarget, space } from '@/theme/tokens';
@@ -12,13 +12,24 @@ import { hitTarget, space } from '@/theme/tokens';
 import { canonicalMode, modeOptions, type ModeOption } from './modes';
 
 /** The composer's permission menu, as on the desktop. Bypass asks for confirmation first. */
+type Attendance = 'attended' | 'inbox' | 'auto';
+
+function confirmThen(title: string, body: string, action: string, then: () => void) {
+  Alert.alert(title, body, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: action, onPress: then },
+  ]);
+}
+
 export function ModeSheet({
   visible,
+  sessionId,
   current,
   onPick,
-  onClose,
+  onClose: onCloseProp,
 }: {
   visible: boolean;
+  sessionId: string;
   current?: string;
   onPick: (mode: SelectableMode) => void;
   onClose: () => void;
@@ -28,6 +39,8 @@ export function ModeSheet({
   const active = useActiveServer();
   const client = active.status === 'ready' ? active.client : null;
   const [autoApprove, setAutoApprove] = useState(false);
+  const [attendance, setAttendanceState] = useState<Attendance | null>(null);
+  const path = `/v1/sessions/${encodeURIComponent(sessionId)}/unattended`;
 
   useEffect(() => {
     if (!visible || !client) return;
@@ -35,11 +48,39 @@ export function ModeSheet({
     client
       .get<{ auto_approve?: boolean }>('/v1/settings')
       .then((s) => alive && setAutoApprove(s.auto_approve === true))
-      .catch(() => {});
+      .catch(() => alive && setAutoApprove(false));
+    client
+      .get<{ attendance?: string; unattended?: boolean }>(path)
+      .then((r) => {
+        if (!alive) return;
+        const a = r.attendance;
+        setAttendanceState(a === 'inbox' || a === 'auto' ? a : r.unattended ? 'inbox' : 'attended');
+      })
+      .catch(() => alive && setAttendanceState(null));
     return () => {
       alive = false;
     };
-  }, [visible, client]);
+  }, [visible, client, path]);
+
+  // Like the desktop: the Inbox switch is "unattended" (inbox or auto), and "answer for me"
+  // is the auto value. The server records every change.
+  const setAttendance = async (value: Attendance) => {
+    if (!client) return;
+    const before = attendance;
+    setAttendanceState(value);
+    try {
+      await client.post(path, { attendance: value });
+    } catch {
+      setAttendanceState(before);
+    }
+  };
+
+  // Fail closed: the gated option is hidden again whenever the sheet closes, so it shows
+  // only after this opening's settings read says it may.
+  const onClose = () => {
+    setAutoApprove(false);
+    onCloseProp();
+  };
 
   const now = canonicalMode(current);
   const choose = (o: ModeOption) => {
@@ -122,6 +163,57 @@ export function ModeSheet({
                 </Pressable>
               );
             })}
+            {attendance !== null ? (
+              <View style={[styles.away, { borderTopColor: colors.line }]}>
+                <AppText variant="label" tone="faint">
+                  While you’re away
+                </AppText>
+                <View style={styles.toggleRow}>
+                  <View style={styles.flex}>
+                    <AppText>Send approvals to the Inbox</AppText>
+                    <AppText variant="meta" tone="muted">
+                      When a run is unattended, approval asks go to the Inbox.
+                    </AppText>
+                  </View>
+                  <Toggle
+                    value={attendance !== 'attended'}
+                    onValueChange={(on) =>
+                      on
+                        ? confirmThen(
+                            'Send approvals to the Inbox?',
+                            'This session’s approval asks will wait in the Inbox instead of here.',
+                            'Send to Inbox',
+                            () => void setAttendance('inbox'),
+                          )
+                        : void setAttendance('attended')
+                    }
+                    accessibilityLabel="Send approvals to the Inbox"
+                  />
+                </View>
+                <View style={styles.toggleRow}>
+                  <View style={styles.flex}>
+                    <AppText>Answer for me while I’m away</AppText>
+                    <AppText variant="meta" tone="muted">
+                      The server answers on your behalf instead of waiting.
+                    </AppText>
+                  </View>
+                  <Toggle
+                    value={attendance === 'auto'}
+                    onValueChange={(on) =>
+                      on
+                        ? confirmThen(
+                            'Answer for you while you’re away?',
+                            'The server will answer this session’s approvals and questions on your behalf. Every answer is recorded.',
+                            'Answer for me',
+                            () => void setAttendance('auto'),
+                          )
+                        : void setAttendance('attended')
+                    }
+                    accessibilityLabel="Answer for me while I'm away"
+                  />
+                </View>
+              </View>
+            ) : null}
           </ScrollView>
         </View>
       </View>
@@ -148,6 +240,13 @@ const styles = StyleSheet.create({
   },
   done: { minHeight: hitTarget, justifyContent: 'center' },
   list: { flexGrow: 0 },
+  away: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.xl - 4,
+    paddingTop: space.md,
+    gap: space.md,
+  },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

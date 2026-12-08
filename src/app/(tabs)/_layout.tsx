@@ -50,9 +50,7 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="automations">
         <NativeTabs.Trigger.Label>Automations</NativeTabs.Trigger.Label>
-        {unseen > 0 ? (
-          <NativeTabs.Trigger.Badge>{String(unseen)}</NativeTabs.Trigger.Badge>
-        ) : null}
+        {unseen > 0 ? <NativeTabs.Trigger.Badge>{String(unseen)}</NativeTabs.Trigger.Badge> : null}
         <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="schedule" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="more">

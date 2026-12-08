@@ -1,4 +1,4 @@
-import { canonicalMode, modeLabel, modeOptions } from '../modes';
+import { canonicalMode, isCautionMode, modeLabel, modeOptions } from '../modes';
 
 describe('modes', () => {
   it('reads the legacy "auto" as bypass-approvals', () => {
@@ -26,5 +26,15 @@ describe('modes', () => {
     expect(modeOptions(true).map((o) => o.value)).not.toContain(
       'dangerously-bypass-approvals' as never,
     );
+  });
+});
+
+describe('isCautionMode', () => {
+  it('flags both bypass modes, including the server-only one', () => {
+    expect(isCautionMode('auto')).toBe(true);
+    expect(isCautionMode('bypass-approvals')).toBe(true);
+    expect(isCautionMode('dangerously-bypass-approvals')).toBe(true);
+    expect(modeLabel('dangerously-bypass-approvals')).toBe('Dangerous bypass (set on the server)');
+    expect(isCautionMode('interactive')).toBe(false);
   });
 });
