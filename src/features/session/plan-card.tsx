@@ -11,12 +11,16 @@ import { visibleText } from './humanize';
 
 type PlanItem = Extract<Item, { kind: 'planreq' }>;
 
-const KIND_LABEL: Record<string, string> = {
-  write: 'Write',
-  delete: 'Delete',
-  run: 'Run',
-  send: 'Send',
-};
+const KIND_LABEL = new Map([
+  ['write', 'Write'],
+  ['delete', 'Delete'],
+  ['run', 'Run'],
+  ['send', 'Send'],
+]);
+
+function kindLabel(kind: unknown): string {
+  return KIND_LABEL.get(String(kind)) ?? visibleText(String(kind));
+}
 
 /**
  * A proposed plan, as on the desktop. In the usual case: approve and keep asking per step,
@@ -36,7 +40,10 @@ export function PlanCardBody({
   const { colors, type } = useAppTheme();
   const [rejecting, setRejecting] = useState(false);
   const [feedback, setFeedback] = useState('');
-  const steps = item.autoApprove ? item.steps : undefined;
+  // The flag, not the step list, decides the buttons: a plan proposed under auto-approve
+  // never offers a mode change, even if its steps are missing.
+  const restricted = !!item.autoApprove;
+  const steps = item.steps;
 
   const approveAndRun = () =>
     Alert.alert(
@@ -53,7 +60,7 @@ export function PlanCardBody({
 
   return (
     <View style={styles.body}>
-      <Markdown text={item.plan} />
+      <Markdown text={visibleText(item.plan)} />
       {steps?.length ? (
         <View style={styles.steps}>
           {steps.map((s, i) => (
@@ -66,7 +73,7 @@ export function PlanCardBody({
                   : { borderColor: colors.line },
               ]}>
               <AppText variant="label" tone={s.risky ? 'warn' : 'muted'} style={styles.kind}>
-                {KIND_LABEL[s.kind] ?? visibleText(s.kind)}
+                {kindLabel(s.kind)}
                 {s.risky ? ' · risky' : ''}
               </AppText>
               <AppText variant="meta" style={{ fontFamily: fonts.mono }} selectable>
@@ -124,7 +131,7 @@ export function PlanCardBody({
             />
           </View>
         </View>
-      ) : steps ? (
+      ) : restricted ? (
         <View style={styles.row}>
           <Button
             title="Request changes"

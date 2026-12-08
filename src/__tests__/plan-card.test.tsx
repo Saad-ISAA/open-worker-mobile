@@ -66,6 +66,14 @@ describe('PlanCardBody', () => {
     expect(frame.mode).toBeUndefined();
   });
 
+  it('never offers a mode change under auto-approve, even without steps', async () => {
+    await render(
+      <PlanCardBody item={plan({ autoApprove: true })} actionable onRespond={jest.fn()} />,
+    );
+    expect(screen.queryByText('Approve & run')).toBeNull();
+    expect(screen.getByText('Approve')).toBeTruthy();
+  });
+
   it('shows the outcome once answered', async () => {
     await render(
       <PlanCardBody item={plan({ resolved: 'approved' })} actionable onRespond={jest.fn()} />,
