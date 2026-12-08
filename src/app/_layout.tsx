@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavTheme } from 'expo-router';
 
+import { ActiveServerProvider } from '@/features/servers/active-server';
 import { AppThemeProvider, useAppTheme } from '@/theme/theme-provider';
 
 function NavigationTheme({ children }: { children: React.ReactNode }) {
@@ -23,11 +24,18 @@ function NavigationTheme({ children }: { children: React.ReactNode }) {
 export default function RootLayout() {
   return (
     <AppThemeProvider>
-      <NavigationTheme>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
-      </NavigationTheme>
+      <ActiveServerProvider>
+        <NavigationTheme>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="connect" />
+            <Stack.Screen
+              name="signed-out"
+              options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+            />
+          </Stack>
+        </NavigationTheme>
+      </ActiveServerProvider>
     </AppThemeProvider>
   );
 }

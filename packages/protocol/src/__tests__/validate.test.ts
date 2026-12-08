@@ -130,8 +130,16 @@ describe('validateServer', () => {
     expect(r.ok).toBe(true);
   });
 
+  it('never sends the token over public http without permission', async () => {
+    const s = server(healthy());
+    const r = await validateServer('http://ow.example.com', TOKEN, { fetch: s.fn });
+    expect(r.failure).toBe('insecure_transport');
+    expect(s.seen.every((c) => c.token === undefined)).toBe(true);
+  });
+
   it('saves with a warning when live updates cannot connect', async () => {
     const r = await validateServer('http://ow.example.com', TOKEN, {
+      allowInsecure: true,
       fetch: server(healthy()).fn,
       createSocket: socket(false).factory,
     });

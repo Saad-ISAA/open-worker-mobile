@@ -36,7 +36,7 @@ describe('transportRisk', () => {
     ['http://100.66.235.109:8765', 'private_network'],
     ['http://box.tail1234.ts.net', 'private_network'],
     ['http://my-mac.local:8765', 'private_network'],
-    ['http://nas:8765', 'private_network'],
+    ['http://nas:8765', 'cleartext_public'],
     ['http://[fd7a:115c:a1e0::1]:8765', 'private_network'],
     ['http://[::1]:8765', 'private_network'],
     ['http://ow.example.com', 'cleartext_public'],

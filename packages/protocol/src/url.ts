@@ -21,7 +21,11 @@ export function wsUrlFromHttp(httpOrigin: string): string {
 export type TransportRisk =
   /** https: the token is encrypted in transit. */
   | 'secure'
-  /** http to a private, loopback, .local or Tailscale address: stays on a local or encrypted network. */
+  /**
+   * http to a private, loopback, link-local, .local or Tailscale (100.64/10, *.ts.net) address:
+   * stays on a local or encrypted network. Single-label names ("nas") are not trusted, because
+   * a DNS search domain can resolve them to a public address.
+   */
   | 'private_network'
   /** http to any other address: the token and all content cross the network unencrypted. */
   | 'cleartext_public';
@@ -64,7 +68,6 @@ export function transportRisk(origin: string): TransportRisk {
     host === 'localhost' ||
     host.endsWith('.local') ||
     host.endsWith('.ts.net') ||
-    (!host.includes('.') && !host.includes(':') && !host.startsWith('[')) ||
     privateIPv4(host) ||
     privateIPv6(host)
   ) {

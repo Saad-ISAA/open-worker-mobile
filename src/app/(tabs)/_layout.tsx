@@ -1,9 +1,22 @@
+import { Redirect, router } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useEffect } from 'react';
+
+import { useActiveServer } from '@/features/servers/active-server';
 import { useAppTheme } from '@/theme/theme-provider';
 
 /** The four top-level areas (docs/map/01 §2.4): Sessions, Inbox, Automations, More. */
 export default function TabsLayout() {
   const { colors } = useAppTheme();
+  const active = useActiveServer();
+  const signedOut = active.status === 'ready' && active.signedOut;
+
+  // A 401 from the active server raises the signed-out gate over the tabs.
+  useEffect(() => {
+    if (signedOut) router.push('/signed-out');
+  }, [signedOut]);
+
+  if (active.status === 'none') return <Redirect href="/connect" />;
 
   return (
     <NativeTabs

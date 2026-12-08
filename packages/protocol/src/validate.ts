@@ -17,6 +17,8 @@ export type ValidationFailure =
   | 'bad_token'
   /** A hosted OpenWorker Cloud service, which needs an account (not supported). */
   | 'cloud'
+  /** http over a public network, and the caller did not allow sending the token unencrypted. */
+  | 'insecure_transport'
   | 'error';
 
 export interface ValidationStep {
@@ -41,6 +43,11 @@ export interface ValidationResult {
 }
 
 export interface ValidateOptions {
+  /**
+   * Send the token over plain http on a public network. Off by default: the person must
+   * have confirmed it, because anyone on the path can read the token.
+   */
+  allowInsecure?: boolean;
   fetch?: typeof fetch;
   createSocket?: SocketFactory;
   onStep?: (steps: ValidationStep[]) => void;
@@ -113,6 +120,10 @@ export async function validateServer(
       return fail('reach', 'unreachable');
     return fail('reach', 'not_openworker', e instanceof ApiError ? e.message : undefined);
   }
+
+  // Fail closed before the token leaves the device unencrypted.
+  if (result.risk === 'cleartext_public' && !opts.allowInsecure)
+    return fail('token', 'insecure_transport');
 
   // 2. /v1/health never answers 401: with a wrong token it simply leaves out `model`.
   set('token', 'running');
