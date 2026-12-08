@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { Markdown } from '@/components/markdown';
 import { AppText, Banner, Button } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
@@ -138,6 +139,11 @@ export default function SessionScreen() {
           />
         </View>
       ) : null}
+      {lastError && status === 'open' ? (
+        <View style={styles.bannerWrap}>
+          <Banner tone="danger" title="That didn't go through" body={lastError} />
+        </View>
+      ) : null}
       {state.preparingSandbox ? (
         <View style={styles.bannerWrap}>
           <Banner tone="accent" title="Preparing the sandbox…" />
@@ -167,7 +173,7 @@ export default function SessionScreen() {
                 </AppText>
               ) : null}
               {row.streaming ? (
-                <AppText selectable>{row.streaming}</AppText>
+                <Markdown text={row.streaming} />
               ) : !row.reasoning ? (
                 <AppText variant="meta" tone="faint">
                   {state.compacting ? 'Summarizing earlier context…' : 'Working…'}
@@ -198,6 +204,8 @@ export default function SessionScreen() {
             placeholder={state.running ? 'Wait for the reply to finish…' : 'Message'}
             placeholderTextColor={colors.placeholder}
             accessibilityLabel="Message"
+            // Commands, paths and names get mangled by autocorrect ("ls" → "Les").
+            autoCorrect={false}
             multiline
             style={[styles.input, type.body, { backgroundColor: colors.paper, color: colors.ink }]}
           />

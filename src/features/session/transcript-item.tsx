@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { Markdown } from '@/components/markdown';
 import { AppText, Badge, Button, Chip } from '@/components/ui';
 import { useAppTheme } from '@/theme/theme-provider';
 import { hitTarget, radius, space } from '@/theme/tokens';
@@ -302,7 +303,7 @@ export function TranscriptItem({
               ) : null}
             </Pressable>
           ) : null}
-          {item.text ? <AppText selectable>{item.text}</AppText> : null}
+          {item.text ? <Markdown text={item.text} /> : null}
         </View>
       );
     case 'tool': {

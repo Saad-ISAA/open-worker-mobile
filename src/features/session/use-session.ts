@@ -153,16 +153,24 @@ export function useSession({
             gate: card.kind === 'teamreq' ? 'team' : card.kind === 'itemsreq' ? 'items' : 'plan',
           });
           if (row) {
-            const outcome = await resolveInboxItem(client, row, resolution);
-            dispatch({
-              type: 'card_resolved',
-              index,
-              resolved: outcome === 'already_answered' ? 'answered elsewhere' : resolved,
-            });
+            // Once a resolve was attempted, never also send the socket frame: an unclear
+            // reply must not turn into a second answer.
+            try {
+              const outcome = await resolveInboxItem(client, row, resolution);
+              dispatch({
+                type: 'card_resolved',
+                index,
+                resolved: outcome === 'already_answered' ? 'answered elsewhere' : resolved,
+              });
+            } catch (e) {
+              setLastError(
+                `The answer was not confirmed: ${describeError(e)}. Check the Inbox before trying again.`,
+              );
+            }
             return;
           }
         } catch {
-          // Fall back to the socket below.
+          // Listing the Inbox failed before anything was answered: use the socket below.
         }
       }
       if (sendFrame(frame)) dispatch({ type: 'card_resolved', index, resolved });
