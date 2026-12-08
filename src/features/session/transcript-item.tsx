@@ -11,11 +11,13 @@ import {
   type QuestionOption,
 } from '@openworker-mobile/protocol';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Markdown } from '@/components/markdown';
 import { AppText, Badge, Button, Chip } from '@/components/ui';
 import { useAppTheme } from '@/theme/theme-provider';
+
+import { StepLine, ThinkingBlock } from './turn-group';
 import { hitTarget, radius, space } from '@/theme/tokens';
 
 export interface CardActions {
@@ -23,16 +25,6 @@ export interface CardActions {
   answer(index: number, answer: string): void;
   respond(index: number, frame: ClientFrame, resolved: string): void;
   retry(): void;
-}
-
-function summarizeArgs(args: unknown): string {
-  if (!args || typeof args !== 'object') return '';
-  const a = args as Record<string, unknown>;
-  for (const key of ['command', 'path', 'url', 'query', 'file_path', 'pattern']) {
-    if (typeof a[key] === 'string') return a[key] as string;
-  }
-  const json = JSON.stringify(args);
-  return json === '{}' ? '' : json.slice(0, 160);
 }
 
 function Card({
@@ -265,7 +257,6 @@ export function TranscriptItem({
   actions: CardActions;
 }) {
   const { colors } = useAppTheme();
-  const [open, setOpen] = useState(false);
 
   switch (item.kind) {
     case 'user':
@@ -293,45 +284,13 @@ export function TranscriptItem({
     case 'assistant':
       return (
         <View style={styles.assistant}>
-          {item.reasoning ? (
-            <Pressable accessibilityRole="button" onPress={() => setOpen((o) => !o)}>
-              <AppText variant="meta" tone="faint">
-                {open ? '▾ Thinking' : '▸ Thinking'}
-              </AppText>
-              {open ? (
-                <AppText variant="meta" tone="muted" selectable>
-                  {item.reasoning}
-                </AppText>
-              ) : null}
-            </Pressable>
-          ) : null}
+          {item.reasoning ? <ThinkingBlock text={item.reasoning} /> : null}
           {item.text ? <Markdown text={item.text} /> : null}
         </View>
       );
-    case 'tool': {
-      const failed = item.status !== 'ok' && item.status !== '…';
-      const summary = summarizeArgs(item.args);
-      return (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Step: ${item.name}, ${item.status === '…' ? 'running' : item.status}`}
-          onPress={() => setOpen((o) => !o)}
-          style={styles.tool}>
-          <AppText
-            variant="meta"
-            tone={failed ? 'danger' : 'muted'}
-            numberOfLines={open ? undefined : 1}>
-            {item.status === '…' ? '◌' : failed ? '✕' : '✓'} {item.name}
-            {summary ? ` · ${summary}` : ''}
-          </AppText>
-          {open && item.preview ? (
-            <AppText variant="mono" tone="muted" selectable>
-              {item.preview.slice(0, 4000)}
-            </AppText>
-          ) : null}
-        </Pressable>
-      );
-    }
+    case 'tool':
+      // Steps normally render inside their turn's group; this is the fallback.
+      return <StepLine tool={item} />;
     case 'notice':
       return (
         <View style={styles.notice}>

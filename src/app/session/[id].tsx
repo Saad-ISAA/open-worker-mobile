@@ -18,6 +18,8 @@ import { Markdown } from '@/components/markdown';
 import { AppText, Banner } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
 import { TranscriptItem, type CardActions } from '@/features/session/transcript-item';
+import { ThinkingBlock, TurnGroup } from '@/features/session/turn-group';
+import { groupTranscript, type Indexed, type TurnItem } from '@/features/session/turns';
 import { finalizeRun } from '@/features/automations/api';
 import {
   launchFor,
@@ -52,6 +54,7 @@ const CARD_KINDS = new Set<Item['kind']>([
 
 type Row =
   | { key: string; item: Item; index: number }
+  | { key: string; turn: Indexed<TurnItem>[]; live: boolean }
   | { key: 'streaming'; streaming: string; reasoning: string };
 
 export default function SessionScreen() {
@@ -120,7 +123,11 @@ export default function SessionScreen() {
   const listRef = useRef<FlatList<Row>>(null);
 
   const rows = useMemo<Row[]>(() => {
-    const r: Row[] = state.items.map((item, index) => ({ key: `i${index}`, item, index }));
+    const r: Row[] = groupTranscript(state.items, state.running).map((b) =>
+      b.type === 'turn'
+        ? { key: b.key, turn: b.entries, live: b.live }
+        : { key: b.key, item: b.entry.item, index: b.entry.index },
+    );
     if (state.streaming || state.reasoning || state.running)
       r.push({ key: 'streaming', streaming: state.streaming, reasoning: state.reasoning });
     return r;
@@ -263,7 +270,9 @@ export default function SessionScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="interactive"
         renderItem={({ item: row }) =>
-          'item' in row ? (
+          'turn' in row ? (
+            <TurnGroup entries={row.turn} live={row.live} />
+          ) : 'item' in row ? (
             <TranscriptItem
               item={row.item}
               index={row.index}
@@ -273,11 +282,7 @@ export default function SessionScreen() {
             />
           ) : (
             <View style={styles.streaming} accessibilityLiveRegion="polite">
-              {row.reasoning && !row.streaming ? (
-                <AppText variant="meta" tone="faint">
-                  Thinking…
-                </AppText>
-              ) : null}
+              {row.reasoning && !row.streaming ? <ThinkingBlock text={row.reasoning} live /> : null}
               {row.streaming ? (
                 <Markdown text={row.streaming} />
               ) : !row.reasoning ? (

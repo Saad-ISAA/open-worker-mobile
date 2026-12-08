@@ -1,5 +1,5 @@
 import { lexer, type Token, type Tokens } from 'marked';
-import { useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { useAppTheme } from '@/theme/theme-provider';
@@ -10,7 +10,15 @@ import { fonts, radius, space } from '@/theme/tokens';
  * code, lists, quotes, tables, rules and links. Raw HTML is shown as text, never rendered.
  * Links open only for http(s) and mailto; anything else is shown but not followed.
  */
-export function Markdown({ text }: { text: string }) {
+/** The text color the blocks use: ink for answers, muted for narration inside a step group. */
+const InkContext = createContext<'ink' | 'muted'>('ink');
+
+function useInk(): string {
+  const { colors } = useAppTheme();
+  return colors[useContext(InkContext)];
+}
+
+export function Markdown({ text, muted = false }: { text: string; muted?: boolean }) {
   const tokens = useMemo(() => {
     try {
       return lexer(text, { gfm: true });
@@ -19,13 +27,16 @@ export function Markdown({ text }: { text: string }) {
     }
   }, [text]);
   const { type, colors } = useAppTheme();
-  if (!tokens) return <Text style={[type.body, { color: colors.ink }]}>{text}</Text>;
+  const ink = muted ? colors.muted : colors.ink;
+  if (!tokens) return <Text style={[type.body, { color: ink }]}>{text}</Text>;
   return (
-    <View style={styles.blocks}>
-      {tokens.map((t, i) => (
-        <Block key={i} token={t} />
-      ))}
-    </View>
+    <InkContext.Provider value={muted ? 'muted' : 'ink'}>
+      <View style={styles.blocks}>
+        {tokens.map((t, i) => (
+          <Block key={i} token={t} />
+        ))}
+      </View>
+    </InkContext.Provider>
   );
 }
 
@@ -60,7 +71,15 @@ function Inline({ tokens, base }: { tokens?: Token[]; base?: TextStyle }): React
         return (
           <Text
             key={i}
-            style={[base, styles.code, { backgroundColor: colors.paper, fontFamily: fonts.mono }]}>
+            style={[
+              base,
+              styles.code,
+              {
+                backgroundColor: colors.paper,
+                fontFamily: fonts.mono,
+                fontSize: Math.round((base?.fontSize ?? 16) * 0.86),
+              },
+            ]}>
             {(t as Tokens.Codespan).text}
           </Text>
         );
@@ -69,7 +88,7 @@ function Inline({ tokens, base }: { tokens?: Token[]; base?: TextStyle }): React
         return (
           <Text
             key={i}
-            style={[base, { color: colors.accent, textDecorationLine: 'underline' }]}
+            style={[base, { color: colors.accent }]}
             accessibilityRole="link"
             onPress={() => safeOpen(l.href)}>
             <Inline tokens={l.tokens} base={base} />
@@ -120,16 +139,22 @@ function decode(s: string): string {
 
 function Block({ token }: { token: Token }): ReactNode {
   const { colors, type } = useAppTheme();
-  const body: TextStyle = { ...type.body, color: colors.ink };
+  const ink = useInk();
+  const body: TextStyle = { ...type.body, color: ink };
   switch (token.type) {
     case 'space':
       return null;
     case 'heading': {
       const h = token as Tokens.Heading;
-      const style = h.depth <= 2 ? type.heading : { ...type.body, fontWeight: '600' as const };
+      const style =
+        h.depth === 1
+          ? { ...type.title, fontWeight: '600' as const }
+          : h.depth === 2
+            ? { ...type.heading, fontWeight: '600' as const }
+            : { ...type.body, fontWeight: '600' as const };
       return (
-        <Text accessibilityRole="header" style={[style, { color: colors.ink }]}>
-          <Inline tokens={h.tokens} base={{ ...style, color: colors.ink }} />
+        <Text accessibilityRole="header" style={[style, styles.heading, { color: ink }]}>
+          <Inline tokens={h.tokens} base={{ ...style, color: ink }} />
         </Text>
       );
     }
@@ -151,10 +176,10 @@ function Block({ token }: { token: Token }): ReactNode {
       const c = token as Tokens.Code;
       return (
         <View
-          style={[styles.codeBlock, { backgroundColor: colors.paper, borderColor: colors.line }]}>
+          style={[styles.codeBlock, { backgroundColor: colors.paper }]}>
           {c.lang ? <Text style={[type.label, { color: colors.faint }]}>{c.lang}</Text> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <Text selectable style={[type.mono, { color: colors.ink, fontFamily: fonts.mono }]}>
+            <Text selectable style={[type.mono, { color: ink, fontFamily: fonts.mono }]}>
               {c.text}
             </Text>
           </ScrollView>
@@ -176,7 +201,7 @@ function Block({ token }: { token: Token }): ReactNode {
         <View style={styles.list}>
           {l.items.map((item, i) => (
             <View key={i} style={styles.listItem}>
-              <Text style={[body, styles.bullet]}>
+              <Text style={[body, styles.bullet, { color: colors.faint }]}>
                 {item.task ? (item.checked ? '☑' : '☐') : l.ordered ? `${start + i}.` : '•'}
               </Text>
               <View style={styles.flex}>
@@ -193,15 +218,15 @@ function Block({ token }: { token: Token }): ReactNode {
       const t = token as Tokens.Table;
       const cell = (c: Tokens.TableCell, header: boolean, k: number) => (
         <View key={k} style={[styles.cell, { borderColor: colors.line }]}>
-          <Text style={[type.ui, { color: colors.ink }, header && styles.bold]}>
-            <Inline tokens={c.tokens} base={{ ...type.ui, color: colors.ink }} />
+          <Text style={[type.ui, { color: header ? colors.muted : ink }, header && styles.th]}>
+            <Inline tokens={c.tokens} base={{ ...type.ui, color: header ? colors.muted : ink }} />
           </Text>
         </View>
       );
       return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={[styles.table, { borderColor: colors.line }]}>
-            <View style={[styles.tr, { backgroundColor: colors.paper }]}>
+          <View style={styles.table}>
+            <View style={styles.tr}>
               {t.header.map((c, k) => cell(c, true, k))}
             </View>
             {t.rows.map((r, i) => (
@@ -227,12 +252,13 @@ const styles = StyleSheet.create({
   blocks: { gap: space.sm },
   flex: { flex: 1 },
   bold: { fontWeight: '600' },
+  th: { fontWeight: '500' },
+  heading: { marginTop: space.sm, letterSpacing: -0.1 },
   italic: { fontStyle: 'italic' },
   strike: { textDecorationLine: 'line-through' },
   code: { borderRadius: radius.sm, paddingHorizontal: 3 },
   codeBlock: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.md,
     gap: space.xs,
   },
@@ -240,12 +266,12 @@ const styles = StyleSheet.create({
   list: { gap: space.xs },
   listItem: { flexDirection: 'row', gap: space.sm },
   bullet: { minWidth: 18 },
-  table: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm },
+  table: {},
   tr: { flexDirection: 'row' },
   cell: {
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     width: 150,
   },
   hr: { height: StyleSheet.hairlineWidth, marginVertical: space.sm },
