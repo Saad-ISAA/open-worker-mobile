@@ -81,6 +81,7 @@ describe('Add server', () => {
       name: '',
       url: 'http://192.168.1.20:8765',
       token: TOKEN,
+      allowInsecure: false,
     });
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/sessions'));
   });
@@ -120,10 +121,12 @@ describe('Add server', () => {
     expect(screen.queryByText('Not encrypted')).toBeNull();
   });
 
-  it('prefills from a deep link without saving', async () => {
-    mockParams = { url: 'https://ow.example.com' };
+  it('prefills only the address from a link, never the token, and says so', async () => {
+    mockParams = { url: 'https://ow.example.com', token: 'from-link' };
     await render(<EditServerScreen />);
     expect(screen.getByDisplayValue('https://ow.example.com')).toBeTruthy();
+    expect(screen.queryByDisplayValue('from-link')).toBeNull();
+    expect(screen.getByText('Opened from a link')).toBeTruthy();
     expect(mockAdd).not.toHaveBeenCalled();
   });
 });

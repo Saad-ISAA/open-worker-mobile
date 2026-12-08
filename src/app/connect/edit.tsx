@@ -100,7 +100,7 @@ export default function EditServerScreen() {
 
   const [name, setName] = useState(existing?.name ?? '');
   const [url, setUrl] = useState(existing?.url ?? params.url ?? '');
-  const [token, setToken] = useState(params.token ?? '');
+  const [token, setToken] = useState('');
   const [steps, setSteps] = useState<ValidationStep[] | null>(null);
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -123,33 +123,45 @@ export default function EditServerScreen() {
     }
   }, [url]);
 
-  const save = async (validated: ValidationResult | null, tokenToSave: string) => {
+  const save = async (
+    validated: ValidationResult | null,
+    tokenToSave: string,
+    allowInsecure: boolean,
+  ) => {
     if (existing) {
       await serverStore.update(existing.id, {
         name,
         url: validated?.url ?? url,
+        allowInsecure,
         ...(tokenToSave ? { token: tokenToSave } : {}),
       });
       await serverStore.setActive(existing.id);
     } else {
-      await serverStore.add({ name, url: validated?.url ?? url, token: tokenToSave });
+      await serverStore.add({
+        name,
+        url: validated?.url ?? url,
+        token: tokenToSave,
+        allowInsecure,
+      });
     }
     if (active.status === 'ready') active.clearSignedOut();
     router.dismissAll();
     router.replace('/sessions');
   };
 
-  const test = () => {
-    if (risk !== 'cleartext_public') return run(false);
+  /** Runs `then(allowInsecure)`, first asking for consent when the token would go over public http. */
+  const withConsent = (then: (allowInsecure: boolean) => void) => {
+    if (risk !== 'cleartext_public') return then(false);
     Alert.alert(
       'Send the token unencrypted?',
       'This address uses http over a public network. Anyone on the way can read the access token and use your server.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Send anyway', style: 'destructive', onPress: () => run(true) },
+        { text: 'Send anyway', style: 'destructive', onPress: () => then(true) },
       ],
     );
   };
+  const test = () => withConsent((allowInsecure) => void run(allowInsecure));
 
   const run = async (allowInsecure: boolean) => {
     setBusy(true);
@@ -163,7 +175,7 @@ export default function EditServerScreen() {
         onStep: setSteps,
       });
       setResult(r);
-      if (r.ok) await save(r, token.trim());
+      if (r.ok) await save(r, token.trim(), allowInsecure);
     } catch (e) {
       setResult({
         ok: false,
@@ -228,6 +240,14 @@ export default function EditServerScreen() {
           </AppText>
         </View>
 
+        {params.url && !existing ? (
+          <Banner
+            tone="accent"
+            title="Opened from a link"
+            body="Check that this is your server's address before you enter its token."
+          />
+        ) : null}
+
         {risk === 'cleartext_public' ? (
           <Banner
             tone="warn"
@@ -275,7 +295,9 @@ export default function EditServerScreen() {
             title="Save anyway"
             variant="secondary"
             accessibilityHint="Saves the server without checking it, for a server that is asleep right now."
-            onPress={() => save(null, token.trim())}
+            onPress={() =>
+              withConsent((allowInsecure) => void save(null, token.trim(), allowInsecure))
+            }
             disabled={!token.trim() && !existing}
           />
         ) : null}

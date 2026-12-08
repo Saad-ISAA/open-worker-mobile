@@ -63,3 +63,13 @@ The server stays unchanged unless an item says otherwise.
 callback lands on `127.0.0.1:<port>`. Possible approach: intercept that redirect in an in-app browser and forward
 the query to the server's tokenless callback routes. Auth0 may refuse embedded web views.
 Details are in [06-connectors-mcp-cloud.md](06-connectors-mcp-cloud.md) §2.9.
+
+## L5. Upstream note: session times are UTC without a zone
+
+`GET /v1/sessions` returns `updated_at` as SQLite's `CURRENT_TIMESTAMP` (`"2026-12-08 17:54:33"`),
+which is UTC but has no zone marker (`coworker/conversations.py`). The desktop sidebar parses it
+with `Date.parse`, which reads it as local time, so ages are off by the UTC offset whenever the
+viewing device is not in UTC. Usually the desktop and its sidebar share one machine, which hides
+it; a remote viewer sees it at once. The app parses zone-less values as UTC (`parseServerTime`).
+Possible upstream fix: return ISO 8601 with `Z`, or parse as UTC in the GUI. Report together with
+L4 when upstream work starts.

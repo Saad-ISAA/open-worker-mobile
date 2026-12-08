@@ -18,6 +18,12 @@ export interface ServerRecord {
   addedAt: string;
   /** ISO time of the last successful authenticated request, or null. */
   lastOk: string | null;
+  /**
+   * The person agreed to send the token over plain http on a public network to this
+   * address. Without it the app never attaches the token to such an address. Cleared when
+   * the address changes.
+   */
+  allowInsecure?: boolean;
 }
 
 export interface KeyValueStorage {
@@ -43,6 +49,7 @@ export interface NewServer {
   name?: string;
   url: string;
   token: string;
+  allowInsecure?: boolean;
 }
 
 const RECORDS_KEY = 'ow.servers.v1';
@@ -146,6 +153,7 @@ export class ServerStore {
       url,
       addedAt: new Date().toISOString(),
       lastOk: null,
+      ...(input.allowInsecure ? { allowInsecure: true } : {}),
     };
     // Token first: a record without its token is useless, a token without a record is
     // removed on the next `remove`/`prune`.
@@ -160,11 +168,12 @@ export class ServerStore {
 
   async update(
     id: string,
-    patch: { name?: string; url?: string; token?: string },
+    patch: { name?: string; url?: string; token?: string; allowInsecure?: boolean },
   ): Promise<ServerRecord> {
     await this.load();
     const current = this.require(id);
     if (patch.token !== undefined) await this.secrets.set(tokenKey(id), cleanToken(patch.token));
+    const urlChanged = patch.url !== undefined && normalizeServerUrl(patch.url) !== current.url;
     const next: ServerRecord = {
       ...current,
       ...(patch.name !== undefined ? { name: patch.name.trim() || defaultName(current.url) } : {}),
@@ -172,6 +181,9 @@ export class ServerStore {
       // A new address or token has not been proven yet.
       ...(patch.url !== undefined || patch.token !== undefined ? { lastOk: null } : {}),
     };
+    // Consent belongs to one address: a new address needs it again.
+    if (patch.allowInsecure !== undefined) next.allowInsecure = patch.allowInsecure || undefined;
+    else if (urlChanged) delete next.allowInsecure;
     await this.persist({
       ...this.state,
       servers: this.state.servers.map((s) => (s.id === id ? next : s)),

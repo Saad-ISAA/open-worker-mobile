@@ -2,6 +2,8 @@ import { createClient, type OpenWorkerClient } from '@openworker-mobile/protocol
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { ServerRecord } from './server-store';
+import { seedDevServer } from './dev-seed';
+import { mayAttachToken } from './token-policy';
 import { serverStore } from './storage';
 import { useServers } from './use-servers';
 
@@ -29,17 +31,25 @@ export function ActiveServerProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<{ id: string; value: string | null } | null>(null);
   const [signedOut, setSignedOut] = useState<string | null>(null);
 
+  useEffect(() => {
+    seedDevServer().catch(() => {});
+  }, []);
+
   // Re-read the token whenever the record changes (an edit resets it), but keep the same
   // state object when nothing changed so the client, and its caches, survive.
   useEffect(() => {
     let alive = true;
     if (!server) return;
     const id = server.id;
+    const allowed = mayAttachToken(server);
     const apply = (value: string | null) => {
       if (!alive) return;
       setToken((prev) => (prev && prev.id === id && prev.value === value ? prev : { id, value }));
     };
-    serverStore.getToken(id).then(apply, () => apply(null));
+    // Without consent for public http the token stays in the Keychain: the app shows the
+    // signed-out gate, whose "Update token" path asks for consent again.
+    if (!allowed) apply(null);
+    else serverStore.getToken(id).then(apply, () => apply(null));
     return () => {
       alive = false;
     };

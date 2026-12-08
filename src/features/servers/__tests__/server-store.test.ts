@@ -137,4 +137,14 @@ describe('ServerStore', () => {
     await new ServerStore(kv, secrets).load();
     expect(await after.getToken(b.id)).toBe(TOKEN);
   });
+
+  it('keeps consent for insecure transport per address', async () => {
+    const store = new ServerStore(memoryKv(), memorySecrets());
+    const a = await store.add({ url: 'http://ow.example.com', token: TOKEN, allowInsecure: true });
+    expect(a.allowInsecure).toBe(true);
+    await store.update(a.id, { name: 'Renamed' });
+    expect(store.active?.allowInsecure).toBe(true);
+    await store.update(a.id, { url: 'http://other.example.com' });
+    expect(store.active?.allowInsecure).toBeUndefined();
+  });
 });
