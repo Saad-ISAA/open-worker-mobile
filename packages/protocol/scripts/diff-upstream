@@ -12,6 +12,8 @@ files=(
   surfaces/gui/src/itemsFromMessages.ts
   surfaces/gui/src/itemsFromMessages.test.ts
   surfaces/gui/src/cardPayloads.ts
+  surfaces/gui/src/App.tsx
+  surfaces/gui/src/gateReconciliation.ts
   surfaces/gui/src/components/InboxItemCard.tsx
   surfaces/gui/src/components/ApprovalEscalation.tsx
   coworker/events.py
