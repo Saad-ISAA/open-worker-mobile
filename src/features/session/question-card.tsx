@@ -182,7 +182,7 @@ export function QuestionCardBody({
           ) : null}
           {preview ? (
             <View style={[styles.preview, { backgroundColor: colors.paper }]}>
-              <AppText variant="label" tone="faint">
+              <AppText variant="label" tone="faint" numberOfLines={1}>
                 Preview: {visibleText(spec.options[shownIdx].label)}
               </AppText>
               <AppText

@@ -57,6 +57,20 @@ describe('repeated headers', () => {
   });
 });
 
+describe('crafted headers', () => {
+  it('never collides with a header that already looks numbered', () => {
+    const specs = questionSpecs({
+      question: 'q',
+      questions: [
+        { question: 'a', header: 'Pick' },
+        { question: 'b', header: 'Pick (2)' },
+        { question: 'c', header: 'Pick' },
+      ],
+    });
+    expect(new Set(specs.map((s) => s.header)).size).toBe(3);
+  });
+});
+
 describe('answerStep', () => {
   it('answers a single question with its text', () => {
     const one = questionSpecs({ question: 'q' });

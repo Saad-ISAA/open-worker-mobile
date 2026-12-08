@@ -58,13 +58,14 @@ export function questionSpecs(item: {
   if (!item.questions?.length) return [spec(item)];
   // The model writes the headers, and answers are keyed by them: a repeated key would let
   // one answer overwrite another, so repeats are numbered.
-  const seen = new Map<string, number>();
+  const used = new Set<string>();
   return item.questions.map((q) => {
     const s = spec(q);
     const key = answerKey(s);
-    const n = (seen.get(key) ?? 0) + 1;
-    seen.set(key, n);
-    return n > 1 ? { ...s, header: `${key} (${n})` } : s;
+    let k = key;
+    for (let n = 2; used.has(k); n++) k = `${key} (${n})`;
+    used.add(k);
+    return k === key ? s : { ...s, header: k };
   });
 }
 
@@ -108,7 +109,8 @@ export function skipAll(
   const all = Object.create(null) as Record<string, string>;
   specs.forEach((s, i) => {
     const k = answerKey(s);
-    const given = i < step && Object.prototype.hasOwnProperty.call(answers, k);
+    // Every answer already given is kept, even after stepping back (as on the desktop).
+    const given = Object.prototype.hasOwnProperty.call(answers, k);
     all[k] = given ? answers[k] : QUESTION_SKIP;
   });
   return JSON.stringify(all);
