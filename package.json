@@ -5,7 +5,7 @@
   "dependencies": {
     "@expo/ui": "~58.1.0",
     "@openworker-mobile/protocol": "*",
-    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-async-storage/async-storage": "3.1.1",
     "expo": "~58.1.1",
     "expo-build-properties": "~58.0.12",
     "expo-clipboard": "~58.0.4",
