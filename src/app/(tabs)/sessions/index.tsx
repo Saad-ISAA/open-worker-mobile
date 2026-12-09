@@ -170,9 +170,9 @@ export default function SessionsScreen() {
     <View style={[styles.screen, { backgroundColor: colors.chrome }]}>
       <View style={[styles.top, { paddingTop: insets.top + space.xs }]}>
         <View style={styles.brand}>
-          <Image source={LOGO} style={styles.logo} accessibilityLabel="OpenWorker" />
+          <Image source={LOGO} style={styles.logo} accessibilityIgnoresInvertColors />
           <AppText variant="heading" style={styles.wordmark} accessibilityRole="header">
-            OpenWorker
+            Open Worker Mobile
           </AppText>
           <View style={styles.flex} />
           <Pressable

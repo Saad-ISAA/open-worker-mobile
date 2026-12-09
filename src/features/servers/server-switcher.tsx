@@ -63,13 +63,18 @@ export function ServerSwitcherButton({ server }: { server: ServerRecord }) {
         <AppText variant="ui" style={styles.buttonName} numberOfLines={1}>
           {server.name}
         </AppText>
-        <AppText
-          variant="meta"
-          tone="faint"
-          numberOfLines={1}
-          style={[styles.buttonHost, { fontFamily: fonts.mono }]}>
-          {hostOf(server.url)}
-        </AppText>
+        {/* A server named after its address shows it once. */}
+        {server.name !== hostOf(server.url) ? (
+          <AppText
+            variant="meta"
+            tone="faint"
+            numberOfLines={1}
+            style={[styles.buttonHost, { fontFamily: fonts.mono }]}>
+            {hostOf(server.url)}
+          </AppText>
+        ) : (
+          <View style={styles.buttonHost} />
+        )}
         <Icon name="chevronDown" size={14} color={colors.faint} />
       </Pressable>
       <ServerSheet visible={open} onClose={() => setOpen(false)} />

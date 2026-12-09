@@ -1,132 +1,166 @@
-# Open Worker Mobile
+<p align="center"><img src="docs/assets/logo.png" width="96" height="96" alt="Open Worker Mobile icon" /></p>
 
-An iOS and Android app for your self-hosted [OpenWorker](https://github.com/andrewyng/openworker)
-server. Start sessions with your coworkers, follow them as they work, answer their approvals and
-questions, and manage automations, all from your phone.
+<h1 align="center">Open Worker Mobile</h1>
 
-> **Unofficial.** This is a community-built client. It is not made or endorsed by the OpenWorker
-> maintainers. It uses the OpenWorker logo from the MIT-licensed OpenWorker repository so the app
-> is recognisable next to the desktop app.
+<p align="center"><strong>Your OpenWorker coworkers, in your pocket.</strong><br>An iOS and Android app for your self-hosted <a href="https://github.com/andrewyng/openworker">OpenWorker</a> server.</p>
 
-<p>
-  <img src="docs/screenshots/ios-light-1-sessions.png" width="200" alt="Sessions list" />
-  <img src="docs/screenshots/ios-light-2-session.png" width="200" alt="A session with its steps open" />
-  <img src="docs/screenshots/ios-dark-6-automation.png" width="200" alt="An automation, in dark mode" />
-  <img src="docs/screenshots/android-light-1-sessions.png" width="200" alt="Sessions list on Android" />
+<p align="center"><a href="#download">Download</a> · <a href="#connect-to-your-server">Connect</a> · <a href="#build-from-source">Build</a> · <a href="docs/">Docs</a> · <a href="../../issues">Issues</a></p>
+
+<p align="center">
+  <img alt="iOS and Android" src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android-2563eb" />
+  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-2563eb" />
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-16a34a" />
+  <img alt="React Native with Expo" src="https://img.shields.io/badge/React%20Native-Expo-111827" />
 </p>
 
-The app talks to an **unmodified** OpenWorker server using its address and access token. Nothing
-needs installing on the server, and nothing is sent anywhere but your server.
+Start sessions with your coworkers, follow them as they work, answer their approvals and
+questions, open what they make, and manage automations, from your phone. The app talks to an
+**unmodified** OpenWorker server using its address and access token. Nothing needs installing
+on the server, and nothing is sent anywhere but your server.
 
-## What it does
+> **Unofficial.** Open Worker Mobile is a community-built client. It is not made or endorsed
+> by the OpenWorker maintainers. It uses the OpenWorker logo from the MIT-licensed OpenWorker
+> repository so the app is recognisable next to the desktop app.
 
-- **Sessions.** Browse, search and pin your sessions. Start a new one with any coworker, in a new
-  temporary folder or a recent project folder.
-- **Live sessions.** Replies stream in as they are written. Each turn's tool calls fold into one
-  "N steps" line, as on the desktop, and the raw call and result are one tap away.
-- **The composer.** Attach photos, PDFs and text files; run a skill with `/`; switch the model;
-  and choose how much the coworker may do on its own (Discuss, Ask for approval, Auto-approve,
-  Bypass approvals), including sending approvals to the Inbox while you're away.
-- **Approvals, questions and plans.** Allow or deny a tool call with its full arguments and risk
-  notes; answer questions with options, multi-select or your own words, step by step for grouped
-  questions; approve a plan, approve and run it, or send it back with feedback.
-- **Inbox.** Everything waiting for you across sessions you are not watching, filterable by kind.
-- **Files.** Open what a coworker made: Markdown, web pages, PDFs, images, CSV and code. Share
-  them to other apps. Word, Excel and PowerPoint files can't be read over the server's API yet,
-  so the app can ask the coworker for a PDF copy.
-- **Automations.** See, pause and resume scheduled tasks, run one now, read past runs, and create
-  or edit simple daily, weekday or weekend schedules. A toast tells you when a scheduled run
-  starts.
-- **Agent browser.** See the page a coworker has open in the server's browser, take a fresh
-  screenshot, or close it.
-- **Models and keys.** Set up providers, API keys and the default model on the server.
-- **Several servers.** Switch between servers from the home screen.
-- Light and dark mode, Dynamic Type, VoiceOver and TalkBack labels.
+<p align="center"><img src="docs/assets/hero.png" alt="Open Worker Mobile on iPhone and Android: the sessions list, a session with its steps, an automation in dark mode, and a session on Android" /></p>
 
-The full feature map, including what is still to come, is in
-[docs/map/00-INDEX.md](docs/map/00-INDEX.md).
+<a id="download"></a>
 
-## Connecting to your server
+## Download
 
-1. On the server, find its address (for example `http://192.168.1.20:8765`, or an HTTPS address
-   behind a reverse proxy or a tailnet) and its access token (the `COWORKER_API_TOKEN` it was
-   started with).
-2. In the app, tap **Add server**, enter both, and tap **Test and save**.
+| Platform                      | How to get it                                                                                                                                                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Android**                   | [⬇ Download the APK](../../releases/latest) from the latest release. Check its SHA-256 against the `.sha256` file next to it, then open it on your phone and allow installing from your browser or file manager. |
+| **iPhone**                    | Build and install it yourself with a free Apple account: see [docs/BUILD-IOS.md](docs/BUILD-IOS.md).                                                                                                             |
+| **App Store and Google Play** | Coming soon.                                                                                                                                                                                                     |
 
-The token is kept in the phone's secure storage (Keychain on iOS, Keystore on Android) and is sent
-only to the server it belongs to. Plain `http://` is allowed, with warnings, because many
-self-hosted servers have no certificate: see the [network security policy](docs/NETWORK-SECURITY.md).
+Every Android release is signed with the same key. Its certificate fingerprint is listed in
+[docs/RELEASING.md](docs/RELEASING.md#android-signing), so you can check an APK is genuine.
 
-**Away from home?** Use [Tailscale](docs/TAILSCALE.md): `tailscale serve --bg 8765` on the server
-gives it a private HTTPS address your phone can reach from anywhere, with nothing opened to the
-internet.
+The app is in early beta. [Issues](../../issues) are welcome while we polish rough edges.
+
+## What you can do
+
+| Your work                     | How the app helps                                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Start and follow sessions** | Browse, search and pin sessions. Start one with any coworker, in a new temporary folder or a recent project folder. Replies stream in, and each turn's tool calls fold into one "N steps" line, as on the desktop. |
+| **Stay in control**           | Allow or deny tool calls with their full arguments and risk notes, answer questions (multi-select and grouped), approve plans, and choose how much a coworker may do on its own.                                   |
+| **Step away**                 | Send a session's approvals to the Inbox while you're away, and answer everything waiting across sessions in one place.                                                                                             |
+| **Give it context**           | Attach photos, PDFs and text files, run a skill with `/`, and switch the model for a session.                                                                                                                      |
+| **Open what it made**         | Read Markdown, web pages, PDFs, images (with zoom), CSV and code, and share them to other apps.                                                                                                                    |
+| **Automate**                  | Pause and resume scheduled tasks, run one now, read past runs, and create simple daily schedules. A toast tells you when a scheduled run starts.                                                                   |
+| **Manage the server**         | Set up model providers and keys, watch the agent's browser, and switch between several servers.                                                                                                                    |
+
+Light and dark mode, Dynamic Type, and VoiceOver and TalkBack labels are built in.
+
+<a id="connect-to-your-server"></a>
+
+## Connect to your server
+
+You need an OpenWorker server you can reach from your phone, and its access token.
+
+1. **Give the server a fixed token.** Start it with `COWORKER_API_TOKEN` set to a long random
+   value, for example the output of `openssl rand -hex 32`. Without a fixed token the server
+   makes a new one on every start and the app is signed out each time.
+2. **Make it reachable.** On the same Wi-Fi, use its address and port, such as
+   `http://192.168.1.20:8765`. Away from home, use [Tailscale](docs/TAILSCALE.md):
+   `tailscale serve --bg 8765` gives the server a private HTTPS address that works from
+   anywhere, with nothing opened to the internet.
+3. **Add it in the app.** Tap **Add server**, enter the address and the token, and tap
+   **Test and save**. The app checks the server, the token and the live connection before
+   saving.
+4. **Try a first task.** Tap the compose button, pick a coworker, and ask for something
+   small, such as "Write a short note about today's date in notes.md". Open the file from
+   the session's Files button when it's done.
+
+If the server has no working model yet, the app says so and links to **Models and keys**.
+
+## Security and privacy
+
+- **Your token stays on your phone,** in the Keychain on iOS and the Keystore on Android, and
+  is sent only to its own server.
+- **Plain `http://` is allowed, with warnings,** because many self-hosted servers have no
+  certificate. The app explains the risk, asks before sending a token over a public
+  unencrypted connection, and never sends API keys over one. See the
+  [network security policy](docs/NETWORK-SECURITY.md).
+- **The app collects nothing.** There are no analytics or crash reporting, and it talks only
+  to the servers you add. See the [privacy policy](docs/PRIVACY.md).
+
+Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## Documentation
+
+| Guide                                               | What it covers                                      |
+| --------------------------------------------------- | --------------------------------------------------- |
+| [Connecting over Tailscale](docs/TAILSCALE.md)      | Reaching your server from anywhere, with HTTPS      |
+| [Network security policy](docs/NETWORK-SECURITY.md) | How connections and the token are protected         |
+| [Privacy policy](docs/PRIVACY.md)                   | What the app stores, and what it doesn't collect    |
+| [Installing on iPhone](docs/BUILD-IOS.md)           | Building with a free Apple account                  |
+| [Links into the app](docs/DEEP-LINKS.md)            | The `openworker://` links the app opens             |
+| [Releasing](docs/RELEASING.md)                      | Versions, the release checklist and Android signing |
+| [Feature map](docs/map/00-INDEX.md)                 | Every feature, built and planned                    |
+| [Changelog](CHANGELOG.md)                           | What changed in each version                        |
 
 ### Server-side notes
 
-- **Browser tools.** The agent's browser runs on the server, not on the phone. It needs Playwright
-  and Chromium, and because Chromium starts with a visible window, a headless server also needs a
-  virtual display such as Xvfb:
+- **Browser tools** run on the server. They need Playwright and Chromium, and because
+  Chromium opens a window, a headless server also needs a virtual display such as Xvfb:
+
   ```sh
   pip install playwright && python -m playwright install --with-deps chromium
   apt-get install -y xvfb
   Xvfb :99 -screen 0 1280x1024x24 & export DISPLAY=:99   # then start the server
   ```
-  Without them, the agent falls back to its web search and fetch tools.
-- **Signing in to connectors.** Connectors whose sign-in opens a browser on the server host (OAuth)
-  need to be connected from the desktop app or a browser on that machine.
 
-## Installing it
+- **Signing in to connectors** that open a browser on the server (OAuth) has to be done from
+  the desktop app or a browser on that machine.
 
-- **Android:** download the APK from the
-  [latest release](../../releases/latest), check its SHA-256 against the `.sha256` file next to
-  it, and open it on your phone (allow installing from your browser or file manager when asked).
-  Every release is signed with the same key; its certificate's SHA-256 fingerprint is listed in
-  [docs/RELEASING.md](docs/RELEASING.md#android-signing).
-- **iPhone:** there is no App Store build yet. You can build and install it yourself with a free
-  Apple account: see [docs/BUILD-IOS.md](docs/BUILD-IOS.md).
+<a id="build-from-source"></a>
 
-## Building it
+## Build from source
 
-Requirements: Node 22 or later, npm, and Xcode (iOS) or Android Studio (Android). The app uses
-native modules, so it runs as a development build rather than in Expo Go.
+You need Node 22 or later, npm, and Xcode (for iOS) or Android Studio (for Android). The app
+uses native modules, so it runs as a development build rather than in Expo Go.
 
 ```sh
+git clone <this repository>
+cd open-worker-mobile
 npm install
-npm run ios            # build and open in the iOS simulator
-npm run android        # build and open in an Android emulator or device
-npm start              # Metro only, for an already installed development build
+
+npm run ios        # build and open in the iOS simulator
+npm run android    # build and open in an Android emulator or a connected phone
+npm start          # Metro only, for a development build that is already installed
 ```
 
-Checks, also run in CI:
+Before sending a change, run the same checks as CI:
 
 ```sh
-npm run check          # typecheck, lint and tests
+npm run check      # typecheck, lint and tests
 ```
 
-How versions and releases work is in [docs/RELEASING.md](docs/RELEASING.md); what changed in each
-version is in [CHANGELOG.md](CHANGELOG.md).
+Releases are built from version tags by GitHub Actions; see [docs/RELEASING.md](docs/RELEASING.md).
 
-## Project layout
+## Repository layout
 
-- `src/app/`: screens, as file-based routes (expo-router)
-- `src/features/`: feature code (sessions, approvals, artifacts, automations, servers, models)
-- `src/components/`, `src/theme/`: shared UI and the design tokens, taken from the desktop app
-- `packages/protocol/`: the OpenWorker wire protocol (REST, WebSocket frames, transcript), plain
-  TypeScript with its own tests
-- `docs/map/`: the feature map; `docs/screenshots/`: reference screenshots
-- `docs/DEEP-LINKS.md`: the `openworker://` links the app opens
+| Path                            | Contents                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| `src/app/`                      | Screens, as file-based routes (expo-router)                                           |
+| `src/features/`                 | Feature code: sessions, approvals, artifacts, automations, servers, models            |
+| `src/components/`, `src/theme/` | Shared UI, and design tokens taken from the desktop app                               |
+| `packages/protocol/`            | The OpenWorker wire protocol (REST, WebSocket frames, transcript), with its own tests |
+| `assets/`                       | App icon, splash screen and logo                                                      |
+| `docs/`                         | Guides, the feature map, screenshots and README images                                |
+| `scripts/`                      | Icon and README image generators, and the release secrets helper                      |
+| `.github/`                      | CI, the Android release workflow, and issue and pull request templates                |
 
 ## Contributing
 
 Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[code of conduct](CODE_OF_CONDUCT.md) first, and report security problems as described in
-[SECURITY.md](SECURITY.md).
-
-## Privacy
-
-The app collects nothing and talks only to the servers you add. See the
-[privacy policy](docs/PRIVACY.md).
+[code of conduct](CODE_OF_CONDUCT.md) first. The app works with an unmodified server, so a
+feature that needs a server change belongs in the
+[OpenWorker project](https://github.com/andrewyng/openworker) first.
 
 ## License
 
-[MIT](LICENSE). OpenWorker itself is MIT-licensed by its authors.
+[MIT](LICENSE) © 2026 Saad Mujeeb. OpenWorker and its logo are by the OpenWorker authors,
+under the MIT License.

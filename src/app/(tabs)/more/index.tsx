@@ -40,7 +40,13 @@ export default function MoreScreen() {
           <ListRow
             leading={<RowIcon name="server" />}
             title={server?.name ?? 'No server'}
-            subtitle={server ? hostOf(server.url) : 'Add a server to get started'}
+            subtitle={
+              server
+                ? server.name === hostOf(server.url)
+                  ? 'Tap to manage servers'
+                  : hostOf(server.url)
+                : 'Add a server to get started'
+            }
             onPress={() => router.push('/connect')}
             last
           />
