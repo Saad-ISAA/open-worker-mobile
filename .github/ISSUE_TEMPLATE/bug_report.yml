@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in the app doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please don't include your server's address or access token.
+        For a security problem, report it privately instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a session
+        2. Tap …
+  - type: input
+    id: app
+    attributes:
+      label: App version
+      description: More → the line at the bottom, for example "Open Worker Mobile 0.1.0".
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [iPhone, iPad, Android phone, Android tablet]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS version
+      placeholder: iOS 26.1 / Android 15
+  - type: input
+    id: server
+    attributes:
+      label: OpenWorker server version
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How the phone reaches the server
+      options: [Same Wi-Fi / LAN, Tailscale, HTTPS over the internet, Other]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else

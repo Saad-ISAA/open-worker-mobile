@@ -75,6 +75,14 @@ internet.
 - **Signing in to connectors.** Connectors whose sign-in opens a browser on the server host (OAuth)
   need to be connected from the desktop app or a browser on that machine.
 
+## Installing it
+
+- **Android:** download the APK from the
+  [latest release](../../releases/latest), check its SHA-256 against the `.sha256` file next to
+  it, and open it on your phone (allow installing from your browser or file manager when asked).
+- **iPhone:** there is no App Store build yet. You can build and install it yourself with a free
+  Apple account: see [docs/BUILD-IOS.md](docs/BUILD-IOS.md).
+
 ## Building it
 
 Requirements: Node 22 or later, npm, and Xcode (iOS) or Android Studio (Android). The app uses
@@ -93,7 +101,8 @@ Checks, also run in CI:
 npm run check          # typecheck, lint and tests
 ```
 
-Release builds use [EAS Build](https://docs.expo.dev/build/introduction/); see `eas.json`.
+How versions and releases work is in [docs/RELEASING.md](docs/RELEASING.md); what changed in each
+version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Project layout
 
@@ -106,8 +115,14 @@ Release builds use [EAS Build](https://docs.expo.dev/build/introduction/); see `
 
 ## Contributing
 
-Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and
-report security problems as described in [SECURITY.md](SECURITY.md).
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md) first, and report security problems as described in
+[SECURITY.md](SECURITY.md).
+
+## Privacy
+
+The app collects nothing and talks only to the servers you add. See the
+[privacy policy](docs/PRIVACY.md).
 
 ## License
 

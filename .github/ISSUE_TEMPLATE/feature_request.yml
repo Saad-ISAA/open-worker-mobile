@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest something the app should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem or task, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Does the OpenWorker desktop app already do this?
+      options: [Yes, No, Not sure]
+  - type: markdown
+    attributes:
+      value: |
+        The app works with an unmodified OpenWorker server. If this needs a server change,
+        we may need to raise it with the OpenWorker project first.
