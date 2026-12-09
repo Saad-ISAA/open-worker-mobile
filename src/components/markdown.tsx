@@ -107,6 +107,9 @@ function Inline({ tokens, base }: { tokens?: Token[]; base?: TextStyle }): React
           </Text>
         );
       }
+      case 'checkbox':
+        // A task item's box: the list bullet already shows it.
+        return null;
       case 'escape':
         return (
           <Text key={i} style={base}>
@@ -143,6 +146,7 @@ function Block({ token }: { token: Token }): ReactNode {
   const body: TextStyle = { ...type.body, color: ink };
   switch (token.type) {
     case 'space':
+    case 'checkbox': // A task item's box: the list bullet already shows it.
       return null;
     case 'heading': {
       const h = token as Tokens.Heading;
