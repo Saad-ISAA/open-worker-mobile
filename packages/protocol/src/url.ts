@@ -75,3 +75,17 @@ export function transportRisk(origin: string): TransportRisk {
   }
   return 'cleartext_public';
 }
+
+/** True for a Tailscale address: a *.ts.net name, 100.64.0.0/10, or fd7a:115c:a1e0::/48. */
+export function isTailnet(origin: string): boolean {
+  let host: string;
+  try {
+    host = new URL(normalizeServerUrl(origin)).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  } catch {
+    return false;
+  }
+  if (host.endsWith('.ts.net')) return true;
+  const m = IPV4.exec(host);
+  if (m) return Number(m[1]) === 100 && Number(m[2]) >= 64 && Number(m[2]) <= 127;
+  return host.startsWith('fd7a:115c:a1e0:');
+}

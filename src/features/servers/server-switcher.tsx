@@ -1,4 +1,4 @@
-import { transportRisk } from '@openworker-mobile/protocol';
+import { isTailnet, transportRisk } from '@openworker-mobile/protocol';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -90,11 +90,12 @@ function SheetRow({
   const probe = useProbe(server);
   const dot = useDotColor(probe);
   const risk = transportRisk(server.url);
+  const via = isTailnet(server.url) ? ' · Tailscale' : '';
   const note =
     risk === 'secure'
-      ? PROBE_LABEL[probe]
+      ? `${PROBE_LABEL[probe]}${via}`
       : risk === 'private_network'
-        ? `${PROBE_LABEL[probe]} · not encrypted, private network`
+        ? `${PROBE_LABEL[probe]}${via} · not encrypted, private network`
         : `${PROBE_LABEL[probe]} · not encrypted`;
   return (
     <Pressable

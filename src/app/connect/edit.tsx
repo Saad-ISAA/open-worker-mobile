@@ -1,4 +1,5 @@
 import {
+  isTailnet,
   normalizeServerUrl,
   transportRisk,
   validateServer,
@@ -19,7 +20,7 @@ import { nativeSocketFactory } from '@/features/servers/native-socket';
 import { serverStore } from '@/features/servers/storage';
 import { useServers } from '@/features/servers/use-servers';
 import { useAppTheme } from '@/theme/theme-provider';
-import { hitTarget, radius, space } from '@/theme/tokens';
+import { fonts, hitTarget, radius, space } from '@/theme/tokens';
 
 const STEP_LABEL: Record<ValidationStepId, string> = {
   reach: 'Server reachable',
@@ -98,6 +99,7 @@ export default function EditServerScreen() {
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showTailscale, setShowTailscale] = useState(false);
 
   const risk = useMemo(() => {
     try {
@@ -106,6 +108,7 @@ export default function EditServerScreen() {
       return null;
     }
   }, [url]);
+  const tailnet = !!url.trim() && isTailnet(url);
   const urlError = useMemo(() => {
     if (!url.trim()) return null;
     try {
@@ -232,6 +235,36 @@ export default function EditServerScreen() {
           </AppText>
         </View>
 
+        <Button
+          title={showTailscale ? 'Hide Tailscale help' : 'Using Tailscale?'}
+          variant="plain"
+          onPress={() => setShowTailscale((s) => !s)}
+          style={styles.left}
+        />
+        {showTailscale ? (
+          <View style={[styles.help, { backgroundColor: colors.paper }]}>
+            <AppText variant="ui" tone="muted">
+              Put this phone and the server on the same tailnet, then on the server run:
+            </AppText>
+            <AppText variant="mono" selectable style={{ fontFamily: fonts.mono }}>
+              tailscale serve --bg 8765
+            </AppText>
+            <AppText variant="ui" tone="muted">
+              It prints an https address such as https://my-server.tail1234.ts.net. Enter that here:
+              the connection is encrypted with a real certificate. Without HTTPS certificates, use
+              the server&apos;s Tailscale IP instead, for example http://100.101.102.103:8765.
+            </AppText>
+          </View>
+        ) : null}
+
+        {tailnet ? (
+          <Banner
+            tone="accent"
+            title="Tailscale address"
+            body="Keep the Tailscale VPN switched on on this phone; the address only works while it is on."
+          />
+        ) : null}
+
         {params.url && !existing ? (
           <Banner
             tone="accent"
@@ -317,4 +350,5 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   glyph: { width: 20, textAlign: 'center' },
   left: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  help: { borderRadius: radius.md, padding: space.md, gap: space.sm },
 });

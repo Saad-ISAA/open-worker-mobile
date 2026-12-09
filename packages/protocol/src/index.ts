@@ -2,7 +2,13 @@
  * Typed protocol for an unmodified OpenWorker server: URL helpers, wire types, the
  * transcript mapping and the card/frame builders shared by every screen.
  */
-export { normalizeServerUrl, transportRisk, wsUrlFromHttp, type TransportRisk } from './url';
+export {
+  isTailnet,
+  normalizeServerUrl,
+  transportRisk,
+  wsUrlFromHttp,
+  type TransportRisk,
+} from './url';
 export * from './types';
 export * from './wire';
 export * from './frames';

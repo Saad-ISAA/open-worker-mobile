@@ -1,4 +1,4 @@
-import { normalizeServerUrl, transportRisk, wsUrlFromHttp } from '../url';
+import { isTailnet, normalizeServerUrl, transportRisk, wsUrlFromHttp } from '../url';
 
 describe('normalizeServerUrl', () => {
   it('adds http:// to a bare host and keeps the port', () => {
@@ -46,5 +46,20 @@ describe('transportRisk', () => {
     ['http://[2001:db8::1]', 'cleartext_public'],
   ])('%s → %s', (url, risk) => {
     expect(transportRisk(url)).toBe(risk);
+  });
+});
+
+describe('isTailnet', () => {
+  it('recognises Tailscale names and addresses', () => {
+    expect(isTailnet('https://box.tail1234.ts.net')).toBe(true);
+    expect(isTailnet('http://100.66.235.109:8765')).toBe(true);
+    expect(isTailnet('http://[fd7a:115c:a1e0::3b01:ebc1]:8765')).toBe(true);
+  });
+
+  it('leaves other addresses alone', () => {
+    expect(isTailnet('http://192.168.1.20:8765')).toBe(false);
+    expect(isTailnet('http://100.128.0.1')).toBe(false);
+    expect(isTailnet('https://example.com')).toBe(false);
+    expect(isTailnet('not a url')).toBe(false);
   });
 });
