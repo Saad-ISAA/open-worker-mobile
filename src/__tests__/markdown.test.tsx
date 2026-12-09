@@ -34,6 +34,16 @@ describe('Markdown', () => {
     expect(open).toHaveBeenCalledWith('https://example.com');
   });
 
+  it('shows task list items once, with a box and no markup', async () => {
+    await render(<Markdown text={'- [x] done\n- [ ] todo\n\n1. [x] loose\n\n2. [ ] item'} />);
+    expect(screen.getByText('done')).toBeTruthy();
+    expect(screen.getByText('todo')).toBeTruthy();
+    expect(screen.getByText('loose')).toBeTruthy();
+    expect(screen.getAllByText('☑')).toHaveLength(2);
+    expect(screen.getAllByText('☐')).toHaveLength(2);
+    expect(screen.queryByText(/\[[x ]\]/)).toBeNull();
+  });
+
   it('joins soft line breaks inside a paragraph', async () => {
     await render(<Markdown text={'one line\nnext line'} />);
     expect(screen.getByText('one line next line')).toBeTruthy();
