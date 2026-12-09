@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavTheme } from 'expo-router';
 
@@ -31,24 +32,26 @@ function NavigationTheme({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   return (
-    <KeyboardProvider>
-      <AppThemeProvider>
-        <ActiveServerProvider>
-          <NavigationTheme>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="connect" />
-              <Stack.Screen name="session" />
-              <Stack.Screen name="settings" />
-              <Stack.Screen name="automation" />
-              <Stack.Screen
-                name="signed-out"
-                options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-              />
-            </Stack>
-          </NavigationTheme>
-        </ActiveServerProvider>
-      </AppThemeProvider>
-    </KeyboardProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
+        <AppThemeProvider>
+          <ActiveServerProvider>
+            <NavigationTheme>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="connect" />
+                <Stack.Screen name="session" />
+                <Stack.Screen name="settings" />
+                <Stack.Screen name="automation" />
+                <Stack.Screen
+                  name="signed-out"
+                  options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                />
+              </Stack>
+            </NavigationTheme>
+          </ActiveServerProvider>
+        </AppThemeProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }

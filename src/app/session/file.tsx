@@ -1,8 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Pdf from 'react-native-pdf';
+
+import { ZoomableImage } from '@/components/zoomable-image';
 import { WebView } from 'react-native-webview';
 
 import { Markdown } from '@/components/markdown';
@@ -85,6 +87,18 @@ function PdfView({ name, content }: { name: string; content: ArtifactContent }) 
   }, [name, content]);
   if (!file)
     return <Banner tone="danger" title="Couldn't open this PDF" body="It can still be shared." />;
+  if (Platform.OS === 'android')
+    // Android's web view can't show PDFs; the system's own PDF renderer draws the pages.
+    // Links inside the PDF are ignored, like on iOS.
+    return (
+      <Pdf
+        source={{ uri: file.uri }}
+        style={styles.web}
+        trustAllCerts={false}
+        enableAnnotationRendering={false}
+        onPressLink={() => {}}
+      />
+    );
   return (
     <WebView
       source={{ uri: file.uri }}
@@ -139,24 +153,12 @@ function Body({
       />
     );
   if ('data_url' in content) {
-    if (content.kind === 'image')
-      return (
-        <Image
-          source={{ uri: content.data_url }}
-          style={styles.image}
-          contentFit="contain"
-          accessibilityLabel={name}
-        />
-      );
+    if (content.kind === 'image') return <ZoomableImage uri={content.data_url} label={name} />;
     if (content.kind === 'pdf')
-      return Platform.OS === 'ios' ? (
-        content.data_url.startsWith('data:application/pdf;base64,') ? (
-          <PdfView name={name} content={content} />
-        ) : (
-          <Banner tone="danger" title="This file isn't a PDF" body="It can still be shared." />
-        )
+      return content.data_url.startsWith('data:application/pdf;base64,') ? (
+        <PdfView name={name} content={content} />
       ) : (
-        <Banner tone="accent" title="PDF" body="Use Share to open it in a PDF viewer." />
+        <Banner tone="danger" title="This file isn't a PDF" body="It can still be shared." />
       );
     return (
       <Banner
@@ -264,7 +266,7 @@ export default function FileViewerScreen() {
   if (!content.ok) return <ErrorState title="Couldn't open the file" body={content.error} />;
 
   const shareable = 'content' in content || 'data_url' in content;
-  const fills = content.kind === 'html' || (content.kind === 'pdf' && Platform.OS === 'ios');
+  const fills = content.kind === 'html' || content.kind === 'pdf' || content.kind === 'image';
   return (
     <View style={styles.flex}>
       <Stack.Screen options={{ title }} />
@@ -299,7 +301,6 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   note: { paddingHorizontal: space.lg },
-  image: { width: '100%', aspectRatio: 1 },
   web: { flex: 1 },
   table: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm },
   tr: { flexDirection: 'row' },
