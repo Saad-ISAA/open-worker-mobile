@@ -17,6 +17,7 @@ import { Icon } from '@/components/icon';
 import { TextPrompt } from '@/components/text-prompt';
 import { AppText, Banner, EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { useActiveServer } from '@/features/servers/active-server';
+import { getModelSettings } from '@/features/models/api';
 import { ServerSwitcherButton } from '@/features/servers/server-switcher';
 import {
   deleteSession,
@@ -99,6 +100,10 @@ export default function SessionsScreen() {
   const client = active.status === 'ready' ? active.client : null;
   const fetcher = useMemo(() => (client ? () => listSessions(client) : null), [client]);
   const { data, error, loading, refreshing, refresh } = usePolled(fetcher, POLL_MS);
+  // A server with no working model fails every new session; say so up front.
+  const settingsFetcher = useMemo(() => (client ? () => getModelSettings(client) : null), [client]);
+  const { data: modelSettings } = usePolled(settingsFetcher, 30_000);
+  const noModel = modelSettings ? modelSettings.any_model_ready === false : false;
   const insets = useSafeAreaInsets();
   const [showArchived, setShowArchived] = useState(false);
   const [query, setQuery] = useState('');
@@ -218,7 +223,18 @@ export default function SessionsScreen() {
           style={[styles.list, { backgroundColor: colors.canvas, borderTopColor: colors.line }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListHeaderComponent={
-            <View style={error || actionError ? styles.header : null}>
+            <View style={error || actionError || noModel ? styles.header : null}>
+              {noModel ? (
+                <Banner
+                  tone="warn"
+                  title="No model is ready on this server"
+                  body="Coworkers need a model to answer. Add a provider and its API key first."
+                  action={{
+                    label: 'Set up',
+                    onPress: () => router.push('/settings/models'),
+                  }}
+                />
+              ) : null}
               {error ? (
                 <Banner
                   tone="warn"
