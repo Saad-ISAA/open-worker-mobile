@@ -1,4 +1,9 @@
 # Weekly update pull requests: pinned GitHub Actions (by commit) and npm packages.
+#
+# Expo SDK 58 decides the versions of React, React Native, the Expo modules and the
+# native libraries it bundles. Those move with `npx expo install --fix` and with SDK
+# upgrades, never one by one, so Dependabot leaves them alone: a lone bump breaks the
+# native build or the JavaScript-to-native version match.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,6 +15,20 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    groups:
-      expo:
-        patterns: ['expo', 'expo-*', '@expo/*', 'react-native', 'react-native-*', '@react-native/*']
+    ignore:
+      - dependency-name: 'expo'
+      - dependency-name: 'expo-*'
+      - dependency-name: '@expo/*'
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
+      - dependency-name: 'react-native'
+      - dependency-name: 'react-native-*'
+      - dependency-name: '@react-native/*'
+      - dependency-name: '@react-native-async-storage/*'
+      - dependency-name: 'jest-expo'
+      - dependency-name: '@types/react'
+      # eslint-config-expo and the TypeScript toolchain do not support these majors yet.
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
