@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "OW Mobile",
+    "name": "Open Worker Mobile",
     "slug": "openworker-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,9 +12,9 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "NSLocalNetworkUsageDescription": "OpenWorker Mobile connects to the OpenWorker server you add, which may be on your local network."
+        "NSLocalNetworkUsageDescription": "Open Worker Mobile connects to the OpenWorker server you add, which may be on your local network."
       },
-      "bundleIdentifier": "com.saadmujeeb.openworker-mobile"
+      "bundleIdentifier": "org.openworkermobile.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +24,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.saadmujeeb.openworkermobile"
+      "package": "org.openworkermobile.app"
     },
     "web": {
       "favicon": "./assets/images/favicon.png"

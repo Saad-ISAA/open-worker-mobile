@@ -60,14 +60,14 @@ export default function MoreScreen() {
             last
           />
         </Section>
-        <View style={styles.about} accessible accessibilityLabel={`OpenWorker Mobile ${version}`}>
+        <View style={styles.about} accessible accessibilityLabel={`Open Worker Mobile ${version}`}>
           <Image
             source={require('@/assets/images/logo-mark.png')}
             style={styles.logo}
             accessibilityIgnoresInvertColors
           />
           <AppText variant="meta" tone="muted">
-            OpenWorker Mobile {version}
+            Open Worker Mobile {version}
           </AppText>
           <AppText variant="meta" tone="faint" style={styles.center}>
             A community app for self-hosted OpenWorker servers.

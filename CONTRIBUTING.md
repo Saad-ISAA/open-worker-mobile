@@ -1,4 +1,4 @@
-# Contributing to OpenWorker Mobile
+# Contributing to Open Worker Mobile
 
 Thanks for helping. This app is a client for an **unmodified** OpenWorker server, so every change
 has to work with the server's existing API. If a feature needs a server change, open an issue on

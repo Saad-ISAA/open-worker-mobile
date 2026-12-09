@@ -1,4 +1,4 @@
-# OpenWorker Mobile: overview
+# Open Worker Mobile: overview
 
 > This is the first-pass overview. The detailed A-to-Z map is in [map/00-INDEX.md](map/00-INDEX.md); where the two disagree, the map wins.
 

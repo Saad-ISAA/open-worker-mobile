@@ -1,4 +1,4 @@
-# OpenWorker Mobile
+# Open Worker Mobile
 
 An iOS and Android app for your self-hosted [OpenWorker](https://github.com/andrewyng/openworker)
 server. Start sessions with your coworkers, follow them as they work, answer their approvals and
@@ -54,8 +54,12 @@ The full feature map, including what is still to come, is in
 2. In the app, tap **Add server**, enter both, and tap **Test and save**.
 
 The token is kept in the phone's secure storage (Keychain on iOS, Keystore on Android) and is sent
-only to the server it belongs to. Plain `http://` is allowed for private networks; use HTTPS for
-anything that crosses the internet.
+only to the server it belongs to. Plain `http://` is allowed, with warnings, because many
+self-hosted servers have no certificate: see the [network security policy](docs/NETWORK-SECURITY.md).
+
+**Away from home?** Use [Tailscale](docs/TAILSCALE.md): `tailscale serve --bg 8765` on the server
+gives it a private HTTPS address your phone can reach from anywhere, with nothing opened to the
+internet.
 
 ### Server-side notes
 
