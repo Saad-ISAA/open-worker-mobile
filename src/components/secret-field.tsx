@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
 
 import { useAppTheme } from '@/theme/theme-provider';
 import { fonts, hitTarget, radius, space } from '@/theme/tokens';
@@ -31,7 +39,9 @@ export function SecretField({ label, style, ...props }: Props) {
           spellCheck={false}
           autoComplete="off"
           importantForAutofill="no"
-          textContentType="none"
+          // iOS offers to save any masked field as a password; a one-time-code field is never
+          // offered, so server tokens and API keys stay out of the password manager.
+          textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : 'none'}
           style={[styles.input, type.body, { color: colors.ink }, style]}
           placeholderTextColor={colors.placeholder}
         />
