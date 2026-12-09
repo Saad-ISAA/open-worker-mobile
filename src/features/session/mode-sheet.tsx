@@ -9,10 +9,10 @@ import { useActiveServer } from '@/features/servers/active-server';
 import { useAppTheme } from '@/theme/theme-provider';
 import { hitTarget, space } from '@/theme/tokens';
 
+import { getAttendance, setAttendance, type Attendance } from './attendance';
 import { canonicalMode, modeOptions, type ModeOption } from './modes';
 
 /** The composer's permission menu, as on the desktop. Bypass asks for confirmation first. */
-type Attendance = 'attended' | 'inbox' | 'auto';
 
 function confirmThen(title: string, body: string, action: string, then: () => void) {
   Alert.alert(title, body, [
@@ -40,7 +40,6 @@ export function ModeSheet({
   const client = active.status === 'ready' ? active.client : null;
   const [autoApprove, setAutoApprove] = useState(false);
   const [attendance, setAttendanceState] = useState<Attendance | null>(null);
-  const path = `/v1/sessions/${encodeURIComponent(sessionId)}/unattended`;
 
   useEffect(() => {
     if (!visible || !client) return;
@@ -49,27 +48,22 @@ export function ModeSheet({
       .get<{ auto_approve?: boolean }>('/v1/settings')
       .then((s) => alive && setAutoApprove(s.auto_approve === true))
       .catch(() => alive && setAutoApprove(false));
-    client
-      .get<{ attendance?: string; unattended?: boolean }>(path)
-      .then((r) => {
-        if (!alive) return;
-        const a = r.attendance;
-        setAttendanceState(a === 'inbox' || a === 'auto' ? a : r.unattended ? 'inbox' : 'attended');
-      })
+    getAttendance(client, sessionId)
+      .then((a) => alive && setAttendanceState(a))
       .catch(() => alive && setAttendanceState(null));
     return () => {
       alive = false;
     };
-  }, [visible, client, path]);
+  }, [visible, client, sessionId]);
 
   // Like the desktop: the Inbox switch is "unattended" (inbox or auto), and "answer for me"
   // is the auto value. The server records every change.
-  const setAttendance = async (value: Attendance) => {
+  const changeAttendance = async (value: Attendance) => {
     if (!client) return;
     const before = attendance;
     setAttendanceState(value);
     try {
-      await client.post(path, { attendance: value });
+      await setAttendance(client, sessionId, value);
     } catch {
       setAttendanceState(before);
     }
@@ -183,9 +177,9 @@ export function ModeSheet({
                             'Send approvals to the Inbox?',
                             'This session’s approval asks will wait in the Inbox instead of here.',
                             'Send to Inbox',
-                            () => void setAttendance('inbox'),
+                            () => void changeAttendance('inbox'),
                           )
-                        : void setAttendance('attended')
+                        : void changeAttendance('attended')
                     }
                     accessibilityLabel="Send approvals to the Inbox"
                   />
@@ -206,9 +200,9 @@ export function ModeSheet({
                             'Answer for you while you’re away?',
                             'Questions get a safe default answer and requests are answered by rule; anything only you could approve is refused. Every answer is recorded.',
                             'Answer for me',
-                            () => void setAttendance('auto'),
+                            () => void changeAttendance('auto'),
                           )
-                        : void setAttendance('attended')
+                        : void changeAttendance('attended')
                     }
                     accessibilityLabel="Answer for me while I'm away"
                   />

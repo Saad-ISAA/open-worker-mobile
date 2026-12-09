@@ -18,6 +18,7 @@ import {
   type Picked,
 } from '@/features/session/attachment-picker';
 import { MAX_ATTACHMENTS, rejectReason } from '@/features/session/attachments';
+import { attendanceBanner, getAttendance, setAttendance } from '@/features/session/attendance';
 import { ModeSheet } from '@/features/session/mode-sheet';
 import { ModelSheet } from '@/features/session/model-sheet';
 import { isCautionMode, modeLabel } from '@/features/session/modes';
@@ -34,6 +35,7 @@ import {
 import { SkillPicker } from '@/features/session/skill-picker';
 import { getSessionSkills, slashQuery, type SessionSkill } from '@/features/session/skills';
 import { useSession } from '@/features/session/use-session';
+import { usePolled } from '@/hooks/use-polled';
 import { useAppTheme } from '@/theme/theme-provider';
 import { fonts, hitTarget, radius, space } from '@/theme/tokens';
 
@@ -109,6 +111,13 @@ export default function SessionScreen() {
   const [modelOpen, setModelOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
   const [attached, setAttached] = useState<Attachment[]>([]);
+  // Who answers this session's prompts. Polled, so a change from another device shows.
+  const attendanceFetcher = useMemo(
+    () => (client ? () => getAttendance(client, params.id) : null),
+    [client, params.id],
+  );
+  const { data: attendance, refresh: refreshAttendance } = usePolled(attendanceFetcher, 5000);
+  const away = attendance ? attendanceBanner(attendance) : null;
   const [pickerQuery, setPickerQuery] = useState('');
   const [skills, setSkills] = useState<SessionSkill[]>([]);
   const [skillsLoading, setSkillsLoading] = useState(false);
@@ -297,6 +306,22 @@ export default function SessionScreen() {
       {lastError && status === 'open' ? (
         <View style={styles.bannerWrap}>
           <Banner tone="danger" title="That didn't go through" body={lastError} />
+        </View>
+      ) : null}
+      {away ? (
+        <View style={styles.bannerWrap}>
+          <Banner
+            tone="warn"
+            title={away.title}
+            body={away.body}
+            action={{
+              label: 'Turn off',
+              onPress: () => {
+                if (!client) return;
+                void setAttendance(client, params.id, 'attended').then(refreshAttendance, () => {});
+              },
+            }}
+          />
         </View>
       ) : null}
       {state.preparingSandbox ? (
@@ -539,7 +564,10 @@ export default function SessionScreen() {
         sessionId={params.id}
         current={state.facts.mode}
         onPick={(mode) => setMode(mode)}
-        onClose={() => setModeOpen(false)}
+        onClose={() => {
+          setModeOpen(false);
+          void refreshAttendance();
+        }}
       />
     </AvoidKeyboard>
   );
