@@ -8,7 +8,8 @@
 
 <p align="center">
   <img alt="iOS and Android" src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android-2563eb" />
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-2563eb" />
+  <a href="https://github.com/Saad-ISAA/open-worker-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Saad-ISAA/open-worker-mobile/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://github.com/Saad-ISAA/open-worker-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Saad-ISAA/open-worker-mobile?color=2563eb" /></a>
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-16a34a" />
   <img alt="React Native with Expo" src="https://img.shields.io/badge/React%20Native-Expo-111827" />
 </p>
