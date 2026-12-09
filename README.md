@@ -112,6 +112,7 @@ version is in [CHANGELOG.md](CHANGELOG.md).
 - `packages/protocol/`: the OpenWorker wire protocol (REST, WebSocket frames, transcript), plain
   TypeScript with its own tests
 - `docs/map/`: the feature map; `docs/screenshots/`: reference screenshots
+- `docs/DEEP-LINKS.md`: the `openworker://` links the app opens
 
 ## Contributing
 
