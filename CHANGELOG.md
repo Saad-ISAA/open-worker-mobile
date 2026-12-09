@@ -6,7 +6,7 @@ All notable changes to Open Worker Mobile are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - not yet released
+## [0.1.0] - 2026-12-09
 
 The first public version.
 
@@ -22,8 +22,11 @@ The first public version.
   modes, and sending approvals to the Inbox while you're away.
 - Approval, question (multi-select and grouped) and plan cards, and an Inbox for prompts from
   other sessions.
-- Files a coworker made: Markdown, web pages, PDFs, images, CSV and code, with sharing.
+- Files a coworker made: Markdown, web pages, PDFs (also on Android), images with pinch and
+  double-tap zoom, CSV and code, with sharing.
 - Automations: list, pause and resume, run now, past runs, create and edit simple schedules,
   and a toast when a scheduled run starts.
-- An agent browser viewer, and Models and keys settings.
+- An agent browser viewer, and Models and keys settings, with a warning when the server has no
+  working model.
+- `openworker://` links into sessions, the Inbox, Automations and Add server.
 - Light and dark mode, Dynamic Type, VoiceOver and TalkBack labels.
