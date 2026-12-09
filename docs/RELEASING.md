@@ -36,14 +36,23 @@ repository's Actions secrets, never in the repository:
 | `ANDROID_KEY_ALIAS`         | The key's alias                   |
 | `ANDROID_KEY_PASSWORD`      | The key's password                |
 
-Create the key once, and keep a backup somewhere safe: an Android app can only be updated by
-an APK signed with the same key.
+The key was created on the maintainer's Mac with `keytool` (RSA 4096, PKCS12, alias
+`release`). It lives outside the repository at
+`~/Library/Application Support/OpenWorkerMobile/release/open-worker-mobile-release.jks`, and its
+password is in the macOS Keychain as `open-worker-mobile-release-key`. Its certificate's
+SHA-256 fingerprint is:
 
-```sh
-keytool -genkeypair -v -keystore open-worker-mobile.jks -alias release \
-  -keyalg RSA -keysize 4096 -validity 10000
-base64 -i open-worker-mobile.jks | pbcopy   # paste into ANDROID_KEYSTORE_BASE64
 ```
+2D:93:E7:02:E2:F4:FC:90:03:E0:55:7B:47:1C:9C:5D:A7:A7:14:8C:2F:BC:2F:84:3D:0A:4D:2E:06:70:D7:37
+```
+
+Users can compare it with the one Android shows for an installed APK, or with
+`apksigner verify --print-certs`. To load the secrets into GitHub, run
+`scripts/set-android-release-secrets.sh` from the repository after `gh auth login`.
+
+**Keep a backup of the keystore and its password** (for example in a password manager): an
+Android app can only be updated by an APK signed with the same key. If it is lost, users have
+to uninstall and reinstall.
 
 ## Security fixes
 

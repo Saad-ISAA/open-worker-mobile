@@ -80,6 +80,8 @@ internet.
 - **Android:** download the APK from the
   [latest release](../../releases/latest), check its SHA-256 against the `.sha256` file next to
   it, and open it on your phone (allow installing from your browser or file manager when asked).
+  Every release is signed with the same key; its certificate's SHA-256 fingerprint is listed in
+  [docs/RELEASING.md](docs/RELEASING.md#android-signing).
 - **iPhone:** there is no App Store build yet. You can build and install it yourself with a free
   Apple account: see [docs/BUILD-IOS.md](docs/BUILD-IOS.md).
 
